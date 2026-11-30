@@ -6,7 +6,7 @@ const SIZE={s:'ขนาดเล็ก',m:'ขนาดกลาง',l:'ขน�
 const SPEC={no:'ไม่ใช่',highland:'พื้นที่สูง/ภูเขา',border:'พื้นที่ชายแดน',island:'พื้นที่เกาะ',remote:'ห่างไกลทุรกันดาร',south:'จังหวัดชายแดนภาคใต้',other:'พื้นที่พิเศษอื่น ๆ'},MERGE={none:'ไม่มีแผน',merge:'มีแผนควบรวม',close:'มีแผนยุบ/เลิก',considering:'อยู่ระหว่างพิจารณา'};
 const PARTS=[['room','ห้องที่ขาดอุปกรณ์'],['age','อายุทีวีเฉลี่ย'],['access','ความห่างไกล'],['net','อินเทอร์เน็ต'],['hist','ประวัติการได้รับ'],['teach','ครูไม่ครบชั้น']];
 const LIB={xlsx:'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'};
-let token=null,D=null,F={q:'',pv:'',pa:'',af:'',g:'',st:''},sortK='rank',sortD=1,page=0;const PER=25;
+let token=null,D=null,SEL=new Set(),F={q:'',pv:'',pa:'',af:'',g:'',st:''},sortK='rank',sortD=1,page=0;const PER=25;
 try{token=sessionStorage.getItem('dltv_admin')}catch{}
 
 /* ---------- login ---------- */
@@ -63,17 +63,39 @@ const COLS=[['rank','ลำดับ','n'],['name','โรงเรียน'],[
 function val(r,k){if(k.startsWith('al_'))return r.alloc?r.alloc[k.slice(3)]:-1;if(k==='rank')return r.rank??1e9;if(k==='group')return r.group||9;if(k==='why')return r.why.length+r.flags.length;return r[k]}
 function renderLedger(L){L=[...L].sort((a,b)=>{const x=val(a,sortK),y=val(b,sortK);return(typeof x==='string'?x.localeCompare(y,'th'):x-y)*sortD});
  const pages=Math.max(1,Math.ceil(L.length/PER));page=Math.min(page,pages-1);const show=L.slice(page*PER,page*PER+PER);
- $('#ledger').innerHTML=L.length?`<table class="stack"><thead><tr>${COLS.map(([k,l,n])=>`<th class="sort ${n||''}" data-k="${k}" ${k===sortK?`aria-sort="${sortD>0?'ascending':'descending'}"`:''} tabindex="0">${l}</th>`).join('')}</tr></thead><tbody>${show.map(r=>`<tr class="pick" data-c="${esc(r.code)}" tabindex="0"><td class="n">${r.rank??'–'}</td><td><b>${esc(r.name||'(ไม่มีชื่อ)')}</b><br><span class="muted small">${esc(r.code)}</span></td><td>${esc(r.province||'')}</td><td class="n">${fmt(r.pct,2)}</td><td>${r.group?`<span class="chip ${r.group===1?'gold':''}">กลุ่ม ${r.group}</span>`:'–'}</td><td class="n">${fmt(r.score,1)}</td>${EQ.map(([k])=>`<td class="n">${r.eligible&&r.alloc?`${fmt(r.alloc[k])}${r.alloc[k]<r.need[k]?`<span class="muted">/${fmt(r.need[k])}</span>`:''}`:'–'}</td>`).join('')}<td>${r.why.map(w=>`<span class="chip bad">${esc(w)}</span>`).join(' ')}${r.flags.map(f=>`<span class="chip warn">${esc(f)}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">ไม่มีโรงเรียนตามตัวกรอง</div>';
+ const allOn=show.length&&show.every(r=>SEL.has(r.code));
+ $('#selBar').innerHTML=SEL.size?`<span><b>เลือก ${fmt(SEL.size)} โรงเรียน</b></span><button class="btn sm" type="button" data-clear>ยกเลิกการเลือก</button><button class="btn sm danger" type="button" data-delsel>ลบที่เลือก</button>`:'<span class="muted small">ติ๊กช่องหน้าโรงเรียนเพื่อเลือกลบหลายรายการ</span>';
+ $('#ledger').innerHTML=L.length?`<table class="stack"><thead><tr><th class="selc"><input type="checkbox" data-all ${allOn?'checked':''} aria-label="เลือกทั้งหน้า"></th>${COLS.map(([k,l,n])=>`<th class="sort ${n||''}" data-k="${k}" ${k===sortK?`aria-sort="${sortD>0?'ascending':'descending'}"`:''} tabindex="0">${l}</th>`).join('')}</tr></thead><tbody>${show.map(r=>`<tr class="pick ${SEL.has(r.code)?'on':''}" data-c="${esc(r.code)}" tabindex="0"><td class="selc"><input type="checkbox" data-sel="${esc(r.code)}" ${SEL.has(r.code)?'checked':''} aria-label="เลือก ${esc(r.name)}"></td><td class="n">${r.rank??'–'}</td><td><b>${esc(r.name||'(ไม่มีชื่อ)')}</b><br><span class="muted small">${esc(r.code)}</span></td><td>${esc(r.province||'')}</td><td class="n">${fmt(r.pct,2)}</td><td>${r.group?`<span class="chip ${r.group===1?'gold':''}">กลุ่ม ${r.group}</span>`:'–'}</td><td class="n">${fmt(r.score,1)}</td>${EQ.map(([k])=>`<td class="n">${r.eligible&&r.alloc?`${fmt(r.alloc[k])}${r.alloc[k]<r.need[k]?`<span class="muted">/${fmt(r.need[k])}</span>`:''}`:'–'}</td>`).join('')}<td>${r.why.map(w=>`<span class="chip bad">${esc(w)}</span>`).join(' ')}${r.flags.map(f=>`<span class="chip warn">${esc(f)}</span>`).join(' ')}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">ไม่มีโรงเรียนตามตัวกรอง</div>';
  $('#pager').innerHTML=L.length>PER?`<span class="muted small">${fmt(page*PER+1)}–${fmt(Math.min(L.length,(page+1)*PER))} จาก ${fmt(L.length)}</span><button class="btn sm" data-p="-1" ${page?'':'disabled'}>← ก่อนหน้า</button><button class="btn sm" data-p="1" ${page<pages-1?'':'disabled'}>ถัดไป →</button>`:`<span class="muted small">${fmt(L.length)} รายการ</span>`}
 $('#pager').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){page+=+b.dataset.p;renderLedger(rows());$('#ledger').scrollTop=0}});
-$('#ledger').addEventListener('click',e=>{const th=e.target.closest('th.sort');if(th){const k=th.dataset.k;sortD=k===sortK?-sortD:(['pct','score'].includes(k)||k.startsWith('al_')?-1:1);sortK=k;renderLedger(rows());return}
+$('#ledger').addEventListener('click',e=>{if(e.target.closest('.selc')){const cb=e.target.closest('.selc').querySelector('input');if(e.target!==cb)cb.checked=!cb.checked;
+  if(cb.dataset.all!==undefined){$$('#ledger [data-sel]').forEach(x=>{x.checked=cb.checked;cb.checked?SEL.add(x.dataset.sel):SEL.delete(x.dataset.sel)})}else{cb.checked?SEL.add(cb.dataset.sel):SEL.delete(cb.dataset.sel)}renderLedger(rows());return}
+ const th=e.target.closest('th.sort');if(th){const k=th.dataset.k;sortD=k===sortK?-sortD:(['pct','score'].includes(k)||k.startsWith('al_')?-1:1);sortK=k;renderLedger(rows());return}
  const tr=e.target.closest('tr.pick');if(tr)detail(tr.dataset.c)});
-$('#ledger').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const t=e.target.closest('th.sort,tr.pick');if(t)t.click()});
+$('#ledger').addEventListener('keydown',e=>{if(e.key!=='Enter'||e.target.matches('input'))return;const t=e.target.closest('th.sort,tr.pick');if(t)t.click()});
+$('#selBar').addEventListener('click',e=>{if(e.target.closest('[data-clear]')){SEL.clear();renderLedger(rows())}if(e.target.closest('[data-delsel]'))confirmDelete([...SEL])});
+
+/* ---------- ลบข้อมูล ---------- */
+function confirmDelete(codes){const list=codes.map(c=>D.rows.find(r=>r.code===c)).filter(Boolean);if(!list.length)return;
+ const d=document.createElement('div');d.className='dlg';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');
+ d.innerHTML=`<div class="card"><svg class="mic" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="39"/><path d="M42 24 V48 M42 58 V60"/></svg>
+ <h2>ลบแบบสำรวจ ${fmt(list.length)} โรงเรียน?</h2>
+ <p class="muted">ข้อมูลจะถูกลบออกจากระบบและจาก Google Sheet ทุกชีต (แบบสำรวจ ห้องเรียน อาคาร-จาน ฯลฯ) สำเนาจะเก็บไว้ในชีต "ข้อมูลที่ลบ" กู้คืนได้จากเมนู DLTV ใน Sheet</p>
+ <ul class="dlist">${list.slice(0,8).map(r=>`<li><b>${esc(r.name||'(ไม่มีชื่อ)')}</b> <span class="muted">${esc(r.code)} · ${esc(r.province||'')}</span></li>`).join('')}${list.length>8?`<li class="muted">และอีก ${fmt(list.length-8)} โรงเรียน</li>`:''}</ul>
+ <label class="f" style="text-align:left"><span>พิมพ์คำว่า <b>ลบ</b> เพื่อยืนยัน</span><input type="text" id="delOk" autocomplete="off"></label>
+ <div class="mact"><button class="btn" type="button" data-x>ยกเลิก</button><button class="btn danger" type="button" data-go disabled>ลบข้อมูล</button></div></div>`;
+ const close=()=>{d.remove();document.removeEventListener('keydown',k)},k=e=>{if(e.key==='Escape')close()};
+ document.addEventListener('keydown',k);document.body.append(d);const inp=d.querySelector('#delOk'),go=d.querySelector('[data-go]');inp.focus();
+ inp.addEventListener('input',()=>go.disabled=inp.value.trim()!=='ลบ');
+ d.addEventListener('click',async e=>{if(e.target===d||e.target.closest('[data-x]')){close();return}
+  if(!e.target.closest('[data-go]')||go.disabled)return;btnBusy(go,true,'กำลังลบ');
+  try{const r=await api('adminDelete',token,list.map(x=>x.code));close();$$('.drawer').forEach(x=>x.remove());list.forEach(x=>SEL.delete(x.code));toast(`ลบแล้ว ${fmt(r.deleted)} โรงเรียน`,'ok');await load()}
+  catch(err){btnBusy(go,false);if(err.auth){close();leave('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่')}else toast(err.message||String(err),'bad')}})}
 
 function detail(code){const r=D.rows.find(x=>String(x.code)===code);if(!r)return;const w=D.cfg.w;
  const d=document.createElement('div');d.className='drawer';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
  const link=(u,t)=>u&&/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:'';
- d.innerHTML=`<div class="pane"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h2>${esc(r.name||'(ไม่มีชื่อ)')}</h2><p class="muted small">${esc(r.code)} · ${esc([r.amphoe,r.province].filter(Boolean).join(', '))} · ${esc(AF[r.affil]||'')}${r.parent?' · '+esc(r.parent):''}</p></div><button class="btn sm" type="button" data-x>ปิด</button></div>
+ d.innerHTML=`<div class="pane"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h2>${esc(r.name||'(ไม่มีชื่อ)')}</h2><p class="muted small">${esc(r.code)} · ${esc([r.amphoe,r.province].filter(Boolean).join(', '))} · ${esc(AF[r.affil]||'')}${r.parent?' · '+esc(r.parent):''}</p></div><div style="display:flex;gap:6px"><button class="btn sm danger-o" type="button" data-del>ลบ</button><button class="btn sm" type="button" data-x>ปิด</button></div></div>
  <div class="chips">${r.status==='submitted'?'<span class="chip ok">ส่งแล้ว</span>':'<span class="chip">ฉบับร่าง</span>'}<span class="chip">${esc(USE[r.use]||'–')}</span>${r.group?`<span class="chip ${r.group===1?'gold':''}">กลุ่ม ${r.group}</span>`:''}${r.rank?`<span class="chip">ลำดับ ${fmt(r.rank)}</span>`:''}</div>
  <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><span>% การใช้</span><b>${fmt(r.pct,2)}</b></div><div class="kpi gold"><span>คะแนนความจำเป็น</span><b>${fmt(r.score,1)}</b></div><div class="kpi ok"><span>ห้องเรียน</span><b>${fmt(r.rooms)}</b></div></div>
  <h3>คะแนนความจำเป็น</h3><div class="parts">${PARTS.map(([k,l])=>`<div class="hb"><span>${l}</span><div class="t"><i data-w="${w[k]?r.parts[k]/w[k]*100:0}"></i></div><span class="v">${fmt(r.parts[k],1)}/${w[k]}</span></div>`).join('')}</div>
@@ -81,7 +103,7 @@ function detail(code){const r=D.rows.find(x=>String(x.code)===code);if(!r)return
  ${r.why.length||r.flags.length?`<div class="panel warn">${r.why.map(x=>`<div>• ${esc(x)}</div>`).join('')}${r.flags.map(x=>`<div>⚑ ${esc(x)}</div>`).join('')}</div>`:''}
  <p class="small">${[SIZE[r.size],STYPE[r.stype],r.special&&r.special!=='no'?SPEC[r.special]:'',r.merge&&r.merge!=='none'?MERGE[r.merge]:''].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join(' ')}</p><p class="small">นักเรียน ${fmt(r.students)} คน · ผู้ประสานงาน: ${esc(r.coord||'–')} ${r.tel?'· โทร '+esc(r.tel):''}<br>ครู ${esc(r.teachers??'–')} คน · เปิดสอน ${fmt(r.open)} ชั้น · ใช้ DLTV ${esc(r.years??'–')} ปี · นักเรียนในห้องที่ขาดอุปกรณ์ ${fmt(r.affected)} คน<br>${[link(r.timetableLink,'ตารางสอน'),link(r.evidence,'รูปหลักฐาน')].filter(Boolean).join(' · ')}</p></div>`;
  const close=()=>{d.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
- d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))close()});document.addEventListener('keydown',esc_);document.body.append(d);grow(d);d.querySelector('[data-x]').focus()}
+ d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))close();if(e.target.closest('[data-del]'))confirmDelete([r.code])});document.addEventListener('keydown',esc_);document.body.append(d);grow(d);d.querySelector('[data-x]').focus()}
 
 /* ---------- exports ---------- */
 function loadLib(src){return new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('โหลดไลบรารีสำหรับส่งออกไม่ได้ ตรวจสอบอินเทอร์เน็ต'));document.head.append(s)})}
