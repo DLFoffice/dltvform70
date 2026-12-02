@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ตรวจสอบโครงการของโรงเรียน — DLTV 2570</title>
+<meta name="description" content="ตรวจสอบว่าโรงเรียนของท่านยื่นขอรับอุปกรณ์ DLTV ในโครงการใด">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/theme.css">
+<style>
+.hero .in{padding-bottom:clamp(120px,12vw,150px)}
+.wrapS{max-width:880px;margin:-110px auto 0;padding:0 max(4vw,16px) 40px;position:relative;z-index:2;display:flex;flex-direction:column;gap:20px}
+.check h2{font-size:20px}.check p{margin:4px 0 14px}
+.qrow{display:flex;gap:10px;flex-wrap:wrap}.qrow input{flex:1 1 260px;font-size:17px;min-height:52px}
+.qrow .btn{min-height:52px;padding:8px 24px}
+.sugg{list-style:none;margin:8px 0 0;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;max-height:300px;overflow-y:auto}
+.sugg button{font:inherit;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid var(--line);padding:10px 14px;cursor:pointer;min-height:44px}
+.sugg button:hover,.sugg button:focus-visible{background:var(--brand-50)}
+.sugg small{display:block;color:var(--mute)}
+.res{border-radius:16px;padding:20px 22px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:16px;align-items:start;animation:rise .4s var(--ease) both}
+.res .ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:#fff}
+.res .ic svg{width:28px;height:28px}
+.res.p1{background:var(--gold-50);border:1.5px solid #f3d36b}.res.p1 .ic{background:var(--gold);color:#3b2a00}
+.res.p2{background:var(--brand-50);border:1.5px solid var(--brand-100)}.res.p2 .ic{background:var(--brand)}
+.res.p0{background:var(--warn-50);border:1.5px solid #f2c98a}.res.p0 .ic{background:#e9a23b}
+.res h3{font-size:19px;margin-bottom:4px}.res p{margin:4px 0}
+.res .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.projs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.proj{display:flex;flex-direction:column;gap:8px}
+.proj .tag{align-self:flex-start}
+.proj ul{margin:4px 0 8px;padding-left:20px;color:var(--mute);font-size:15px}
+.proj .btn{margin-top:auto;align-self:flex-start}
+@media(max-width:700px){.projs{grid-template-columns:minmax(0,1fr)}.res{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="topbar"><div class="in">
+  <div class="logos"></div>
+  <div class="brandtxt"><b>มูลนิธิการศึกษาทางไกลผ่านดาวเทียม</b><span>ในพระบรมราชูปถัมภ์</span></div>
+</div></div>
+
+<section class="hero"><div id="heroArt"></div><div class="in">
+  <div class="chips"><span class="chip">ปีการศึกษา 2570</span></div>
+  <h1>ระบบจัดสรรอุปกรณ์การศึกษาทางไกล DLTV</h1>
+  <p>มี 2 โครงการ แยกตามประวัติการได้รับอุปกรณ์จากมูลนิธิ กรอกรหัสโรงเรียนด้านล่าง ระบบจะพาไปยังโครงการที่ถูกต้องให้</p>
+</div></section>
+
+<main class="wrapS">
+  <section class="card check">
+    <h2>ตรวจสอบโครงการของโรงเรียน</h2>
+    <p class="muted">กรอกรหัสกระทรวง 10 หลัก รหัส SMIS 8 หลัก หรือพิมพ์ชื่อโรงเรียน</p>
+    <form class="qrow" id="qf" autocomplete="off">
+      <input type="text" id="q" placeholder="เช่น 1011570005 หรือ วัดบางด้วน" aria-label="รหัสหรือชื่อโรงเรียน">
+      <button class="btn pri" type="submit">ตรวจสอบ</button>
+    </form>
+    <ul class="sugg hide" id="sugg" role="listbox"></ul>
+    <div id="res" aria-live="polite" style="margin-top:16px"></div>
+  </section>
+
+  <div class="projs">
+    <section class="card proj">
+      <span class="chip gold tag">โครงการที่ 1</span>
+      <h2>โครงการจัดหา TV ทดแทน</h2>
+      <p>สำหรับโรงเรียนที่<b>เคยได้รับ TV จากมูลนิธิ</b> และอยู่ในทะเบียนโรงเรียนเป้าหมาย (<span id="nReg"></span> แห่ง)</p>
+      <ul><li>แจ้ง TV ที่ชำรุดรายชั้นพร้อมรูปถ่าย</li><li>จัดสรร TV 55 นิ้ว พร้อมขาตั้ง ทดแทนเครื่องที่ชำรุด</li></ul>
+      <a class="btn gold" id="goP1" href="#">ไปยังระบบ TV ทดแทน</a>
+    </section>
+    <section class="card proj">
+      <span class="chip tag">โครงการที่ 2</span>
+      <h2>แบบสำรวจเพื่อการจัดสรรอุปกรณ์</h2>
+      <p>สำหรับโรงเรียนที่ใช้ DLTV และ<b>ไม่อยู่ในทะเบียน</b>โรงเรียนที่เคยได้รับ TV จากมูลนิธิ</p>
+      <ul><li>สำรวจการใช้ DLTV ห้องเรียน และอุปกรณ์</li><li>จัดสรรทีวี ขาตั้ง จานดาวเทียม และโน้ตบุ๊ก ตามร้อยละการใช้ DLTV</li></ul>
+      <a class="btn pri" href="index.html">ไปยังแบบสำรวจ</a>
+    </section>
+  </div>
+</main>
+<footer class="foot">มูลนิธิการศึกษาทางไกลผ่านดาวเทียม ในพระบรมราชูปถัมภ์ · โทร 02 282 6734 ต่อ 1800–1801, 095 784 6797</footer>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="received.js"></script>
+<script>
+{
+const ICO={tv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+ form:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 12h8M8 16h5"/></svg>',
+ q:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>'};
+mountLogos();$('#heroArt').innerHTML=WAVES;
+const ALL=(window.DLTV_RECEIVED||[]).map(r=>({moe:r[0],smis:r[1],name:r[2],amphoe:r[3],province:r[4],years:r[5],closed:!!r[6],q:(r[2]+' '+r[3]+' '+r[4]+' '+r[0]+' '+r[1]).toLowerCase()}));
+$('#nReg').textContent=fmt(ALL.length);
+const p1=$('#goP1');if(CFG.REPLACE_URL)p1.href=CFG.REPLACE_URL;else{p1.removeAttribute('href');p1.classList.add('hide')}
+function show(html){$('#res').innerHTML=html;$('#sugg').classList.add('hide')}
+function resP1(r){const u=replaceUrl(r.moe||r.smis);
+ show(`<div class="res p1"><span class="ic">${ICO.tv}</span><div><span class="chip gold">โครงการที่ 1</span><h3>${esc(r.name)}</h3><p class="muted">อ.${esc(r.amphoe)} จ.${esc(r.province)} · รหัสกระทรวง ${esc(r.moe||'–')} · SMIS ${esc(r.smis||'–')}</p>
+ <p>โรงเรียนนี้<b>เคยได้รับ TV จากมูลนิธิ</b> (เป้าหมายปี ${esc(String(r.years).replace(/,/g,', '))}) กรุณายื่นคำขอที่ <b>โครงการจัดหา TV ทดแทน</b></p>
+ ${r.closed?'<p class="small" style="color:var(--warn)">ทะเบียนระบุสถานะเลิกสถานศึกษา/โอน หากไม่ถูกต้องกรุณาติดต่อเจ้าหน้าที่มูลนิธิ</p>':''}
+ <div class="acts">${u?`<a class="btn gold" href="${esc(u)}">ไปยังระบบ TV ทดแทน →</a>`:'<span class="muted small">ยังไม่ได้ตั้งลิงก์ระบบ TV ทดแทน (REPLACE_URL ใน config.js)</span>'}</div></div></div>`)}
+function resP2(code){show(`<div class="res p2"><span class="ic">${ICO.form}</span><div><span class="chip">โครงการที่ 2</span><h3>ไม่อยู่ในทะเบียนโรงเรียนที่เคยได้รับ TV</h3>
+ <p>รหัส ${esc(code)} ไม่พบในทะเบียนโครงการ TV ทดแทน กรุณากรอก<b>แบบสำรวจเพื่อการจัดสรรอุปกรณ์</b></p>
+ <div class="acts"><a class="btn pri" href="${esc(surveyUrl(code))}">ไปยังแบบสำรวจ →</a></div></div></div>`)}
+function resNone(msg){show(`<div class="res p0"><span class="ic">${ICO.q}</span><div><h3>ไม่พบในทะเบียน</h3><p>${msg}</p>
+ <div class="acts"><a class="btn pri" href="index.html">ไปยังแบบสำรวจ</a></div></div></div>`)}
+function check(){const v=$('#q').value.trim(),d=v.replace(/\D/g,'');
+ if(!v){$('#q').focus();return}
+ if(/^\d+$/.test(v.replace(/[\s-]/g,''))){
+  if(d.length!==10&&d.length!==8){resNone('รหัสต้องเป็นรหัสกระทรวง 10 หลัก หรือรหัส SMIS 8 หลัก');return}
+  const r=inReplace(d);if(r){resP1(r);return}
+  if(d.length===10)resP2(d);else resNone(`ไม่พบรหัส SMIS ${esc(d)} ในทะเบียนโรงเรียนที่เคยได้รับ TV ถ้ายังไม่เคยได้รับ ให้กรอกแบบสำรวจด้วย<b>รหัสกระทรวง 10 หลัก</b>`);return}
+ const L=search(v);if(L.length===1){resP1(L[0]);return}
+ if(L.length){renderSugg(L);return}
+ resNone(`ไม่พบชื่อ "${esc(v)}" ในทะเบียนโรงเรียนที่เคยได้รับ TV ถ้าโรงเรียนยังไม่เคยได้รับ ให้กรอกแบบสำรวจ หรือลองค้นหาด้วยรหัสกระทรวง 10 หลักอีกครั้ง`)}
+function search(v){const t=v.toLowerCase().split(/\s+/).filter(Boolean);return ALL.filter(s=>t.every(x=>s.q.includes(x))).slice(0,30)}
+let LAST=[];
+function renderSugg(L){LAST=L;const u=$('#sugg');u.innerHTML=L.map((s,i)=>`<li><button type="button" data-i="${i}" role="option">${esc(s.name)}<small>อ.${esc(s.amphoe)} จ.${esc(s.province)} · ${esc(s.moe||s.smis)}</small></button></li>`).join('');u.classList.remove('hide')}
+$('#q').addEventListener('input',()=>{const v=$('#q').value.trim();if(v.length<2||/^\d+$/.test(v)){$('#sugg').classList.add('hide');return}const L=search(v);if(L.length)renderSugg(L);else $('#sugg').classList.add('hide')});
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){const s=LAST[+b.dataset.i];$('#q').value=s.name;resP1(s)}});
+$('#qf').addEventListener('submit',e=>{e.preventDefault();check()});
+const pre=new URLSearchParams(location.search).get('code');if(pre){$('#q').value=pre;check()}
+}
+</script>
+</body>
+</html>

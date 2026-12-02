@@ -39,6 +39,7 @@ function evalSchool(s,c){
  const own=(s.pcs||[]).filter(p=>p.owner==='school'&&p.cond==='ok').length;
  const nb=Math.max(0,Math.ceil(rooms.length/(num(c.nbPer)||4))-own);
  const gap={tv,stand,dish,nb},need={};EQ.forEach(([k])=>{const r=s.req?.[k];need[k]=r!==''&&r!=null&&num(r)>=0&&num(r)<gap[k]?num(r):gap[k]});
+ if(typeof inReplace==='function'&&inReplace(s.code))why.push('อยู่ในโครงการ TV ทดแทน');
  if(s.status!=='submitted')why.push('ยังไม่ส่งแบบสำรวจ');
  if(!(s.use==='a'||s.use==='b'))why.push('ไม่ได้ใช้ DLTV');
  if(s.elec!=='yes'&&s.use!=='c')why.push('ไม่มีไฟฟ้า (ส่งต่อจัดหาไฟฟ้า)');

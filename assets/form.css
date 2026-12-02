@@ -168,3 +168,5 @@ th.stk{z-index:3;background:#f7f9fd}
  .shell.wide .rail{padding:6px}.shell.wide .rail .lbl{display:none}
  .shell.wide .rail button{justify-content:center;padding:8px 0}
  .shell.wide .live{display:none}}
+
+.hero p.xlink{font-size:15px;margin-top:12px;color:#fff}.hero p.xlink a{color:var(--gold);font-weight:600}

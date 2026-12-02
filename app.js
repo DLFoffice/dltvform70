@@ -180,6 +180,7 @@ function onEdit(e){const el=e.target;if(e.type==='change'&&el.dataset&&el.datase
  const k=el.dataset&&el.dataset.k;if(!k)return;if(e.type==='input'&&(el.type==='radio'||el.type==='checkbox'||el.tagName==='SELECT'))return;
  if(el.type==='radio')setP(S,k,el.value);else if(el.type==='checkbox'){if(el.hasAttribute('data-multi')){const a=new Set(getP(S,k)||[]);el.checked?a.add(el.value):a.delete(el.value);setP(S,k,[...a])}else if(el.dataset.v)setP(S,k,el.checked?el.dataset.v:'');else setP(S,k,el.checked)}
  else if(el.type==='number')setP(S,k,el.value===''?'':Number(el.value));else if(el.hasAttribute('data-int'))setP(S,k,Number(el.value));else setP(S,k,el.value);
+ if(k==='code'&&e.type==='change'){const r=inReplace(S.code);if(r)replaceNotice(r)}
  if(/^grades\.\d+\.open$/.test(k)){syncRooms();renderGradeViews()}
  if(/^rooms\.\d+\.(bld|g)$/.test(k)&&e.type==='change'){syncRooms();renderRooms();renderBlds()}
  if(/^subj\./.test(k))syncRowAll();
@@ -240,6 +241,7 @@ function refresh(){
 /* ---------- validation ---------- */
 function issues(){const m=[];const q=(c,sec,t,k)=>{if(!c)m.push({sec,t,k})};
  q(/^\d{10}$/.test(String(S.code||'')),'s1','รหัสโรงเรียน 10 หลัก','code');q(S.name,'s1','ชื่อโรงเรียน','name');q(S.province,'s1','จังหวัด','province');q(S.affil,'s1','สังกัด','affil');
+ if(/^\d{10}$/.test(String(S.code||'')))q(!inReplace(S.code),'s1','รหัสนี้อยู่ในโครงการจัดหา TV ทดแทน (ยื่นที่ระบบ TV ทดแทน)','code');
  q(S.parent,'s1','ต้นสังกัด','parent');q(openG().length,'s1','ติ๊กชั้นที่เปิดสอนอย่างน้อย 1 ชั้น','f:grades');q(num(S.students)>0,'s1','จำนวนนักเรียนทั้งหมด','students');q(S.teachers!==''&&S.teachers!=null,'s1','จำนวนครู','teachers');q(S.size,'s1','ขนาดโรงเรียน','size');q(S.stype,'s1','ประเภทโรงเรียน','stype');q(S.merge,'s1','แผนยุบ/ควบรวม','merge');
  q(S.coord?.[0]?.name,'s1','ชื่อผู้ประสานงานคนที่ 1','coord.0.name');q(String(S.coord?.[0]?.tel||'').replace(/\D/g,'').length>=9,'s1','มือถือผู้ประสานงานคนที่ 1','coord.0.tel');
  q(S.use,'s2','สถานะการใช้ DLTV (2.1)','use');
@@ -292,7 +294,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classL
 
 /* ---------- save / submit / load ---------- */
 function status(t,kind=''){const el=$('#saveSt');el.textContent=t;el.className='st '+kind}
+function replaceNotice(r){const u=replaceUrl(r.moe||r.smis);
+ modal({type:'warn',title:'โรงเรียนนี้อยู่ในโครงการจัดหา TV ทดแทน',body:`<p><b>${esc(r.name)}</b><br><span class="muted">อ.${esc(r.amphoe)} จ.${esc(r.province)} · เป็นโรงเรียนเป้าหมายของมูลนิธิ ปี ${esc(String(r.years).replace(/,/g,', '))}</span></p><p>โรงเรียนที่เคยได้รับ TV จากมูลนิธิ ให้ยื่นคำขอที่<b>ระบบโครงการจัดหา TV ทดแทน</b> ไม่ต้องกรอกแบบสำรวจนี้</p>`,
+  actions:[...(u?[{label:'ไปยังระบบ TV ทดแทน',cls:'pri',fn:()=>{dirty=false;location.href=u}}]:[]),{label:'แก้รหัสโรงเรียน',fn:()=>{go('s1');setTimeout(()=>document.querySelector('[data-k=code]')?.focus(),300)}}]})}
 async function save(st,silent){if(saving)return false;
+ {const r=inReplace(S.code);if(r){replaceNotice(r);return false}}
  if(!/^\d{10}$/.test(String(S.code||''))){if(!silent){tried.s1=true;go('s1');refresh();modal({type:'warn',title:'ยังบันทึกไม่ได้',body:'<p>กรุณากรอก <b>รหัสโรงเรียน 10 หลัก</b> ในขั้นที่ 1 ก่อน ระบบใช้รหัสนี้เป็นตัวระบุแบบสำรวจของโรงเรียน</p>'})}return false}
  saving=true;status('กำลังบันทึก…');if(!silent)modal({type:'loading',title:st==='submitted'?'กำลังส่งแบบสำรวจ…':'กำลังบันทึกร่าง…',body:'<p class="muted">กรุณารอสักครู่ อย่าปิดหน้านี้</p>'});
  try{const payload=JSON.parse(JSON.stringify(S));payload._verify=verifyTel;const r=await api('saveSurvey',payload,st||'');
@@ -327,7 +333,10 @@ $('#lBtn').onclick=async()=>{const c=$('#lCode').value.trim(),t=$('#lTel').value
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 
 /* ---------- boot ---------- */
-mountLogos();$('#heroArt').innerHTML=WAVES;renderForm();
+mountLogos();$('#heroArt').innerHTML=WAVES;
+{const rl=$('#replaceLink');if(rl){if(CFG.REPLACE_URL)rl.href=CFG.REPLACE_URL;else rl.removeAttribute('href')}}
+{const qc=new URLSearchParams(location.search).get('code');if(qc&&/^\d{10}$/.test(qc)&&!S.code){S.code=qc;const r=inReplace(qc);if(r)setTimeout(()=>replaceNotice(r),300)}}
+renderForm();
 api('getConfig').then(c=>{cfg=Object.assign(JSON.parse(JSON.stringify(DEF)),c);renderForm();
  if(c.deadline){const d=new Date(c.deadline+'T00:00:00');$('#deadline').textContent='ปิดรับ '+d.toLocaleDateString('th-TH',{dateStyle:'long'});$('#deadline').classList.remove('hide');if(Date.now()>d.getTime()+86400000){$('#closed').classList.remove('hide')}}})
  .catch(e=>{const m=$('#cfgErr');m.classList.remove('hide');m.textContent='เชื่อมต่อเซิร์ฟเวอร์ไม่ได้: '+(e.message||e)+' (กรอกได้ แต่ยังบันทึกไม่ได้จนกว่าจะเชื่อมต่อได้)'});

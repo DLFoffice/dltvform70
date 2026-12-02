@@ -63,3 +63,16 @@ function countUp(el, to, d = 0) {
   const step = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(from + (to - from) * e, d); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
+
+/* ---------- เชื่อมกับโครงการจัดหา TV ทดแทน ----------
+   โรงเรียนที่อยู่ในทะเบียน (received.js) ต้องยื่นที่ระบบ TV ทดแทน ไม่ใช่แบบสำรวจนี้ */
+let _RCV = null;
+function rcvIndex() {
+  if (_RCV) return _RCV;
+  _RCV = new Map();
+  (window.DLTV_RECEIVED || []).forEach(r => { const o = { moe: r[0], smis: r[1], name: r[2], amphoe: r[3], province: r[4], years: r[5], closed: !!r[6] }; if (r[0]) _RCV.set(r[0], o); if (r[1] && !_RCV.has(r[1])) _RCV.set(r[1], o); });
+  return _RCV;
+}
+function inReplace(code) { code = String(code || '').replace(/\D/g, ''); return code ? rcvIndex().get(code) || null : null; }
+function replaceUrl(code) { const u = CFG.REPLACE_URL || ''; if (!u) return ''; return u + (u.includes('?') ? '&' : '?') + 'school=' + encodeURIComponent(code || ''); }
+function surveyUrl(code) { return 'index.html' + (code ? '?code=' + encodeURIComponent(code) : ''); }

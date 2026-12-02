@@ -3,6 +3,9 @@ window.DLTV_CONFIG = {
   /* URL ของ Web App ที่ได้จาก Google Apps Script (ลงท้ายด้วย /exec) */
   API_URL: 'https://script.google.com/macros/s/AKfycbxfCETJzdFIY3sKCjCtzLlc80CoqoilXWIdnDhyi8NhpS35cyPcUIrdOA2ZRPpX4CjUUA/exec',
 
+  /* ลิงก์ระบบโครงการจัดหา TV ทดแทน (สำหรับโรงเรียนที่เคยได้รับ TV จากมูลนิธิ) เช่น https://<ชื่อผู้ใช้>.github.io/dltvallocate/ */
+  REPLACE_URL: 'https://<ชื่อผู้ใช้>.github.io/dltvallocate/',
+
   /* โลโก้: ระบบลองไฟล์ในโฟลเดอร์ assets ก่อน ถ้าไม่มีจะใช้ URL จากเว็บไซต์ DLTV
      แนะนำให้ดาวน์โหลดโลโก้มาเก็บไว้ใน docs/assets/ ตามชื่อด้านล่าง เพื่อให้โลโก้ขึ้นในไฟล์ PDF ด้วย */
   LOGO_FOUNDATION_LOCAL: 'assets/logo-dlf.png',
