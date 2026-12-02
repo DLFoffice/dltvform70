@@ -25,12 +25,12 @@
 .res.p2{background:var(--brand-50);border:1.5px solid var(--brand-100)}.res.p2 .ic{background:var(--brand)}
 .res.p0{background:var(--warn-50);border:1.5px solid #f2c98a}.res.p0 .ic{background:#e9a23b}
 .res h3{font-size:19px;margin-bottom:4px}.res p{margin:4px 0}
-.res .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.res .acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.cd{display:inline-flex;align-items:center;gap:8px;font-size:15px}.cd::before{content:"";width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
 .projs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .proj{display:flex;flex-direction:column;gap:8px}
 .proj .tag{align-self:flex-start}
 .proj ul{margin:4px 0 8px;padding-left:20px;color:var(--mute);font-size:15px}
-.proj .btn{margin-top:auto;align-self:flex-start}
 @media(max-width:700px){.projs{grid-template-columns:minmax(0,1fr)}.res{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
@@ -43,7 +43,7 @@
 <section class="hero"><div id="heroArt"></div><div class="in">
   <div class="chips"><span class="chip">ปีการศึกษา 2570</span></div>
   <h1>ระบบจัดสรรอุปกรณ์การศึกษาทางไกล DLTV</h1>
-  <p>มี 2 โครงการ แยกตามประวัติการได้รับอุปกรณ์จากมูลนิธิ กรอกรหัสโรงเรียนด้านล่าง ระบบจะพาไปยังโครงการที่ถูกต้องให้</p>
+  <p>มี 2 โครงการ แยกตามประวัติการได้รับอุปกรณ์จากมูลนิธิ กรอกรหัสโรงเรียนด้านล่าง ระบบจะพาไปยังโครงการที่ถูกต้องให้อัตโนมัติ</p>
 </div></section>
 
 <main class="wrapS">
@@ -64,14 +64,12 @@
       <h2>โครงการจัดหา TV ทดแทน</h2>
       <p>สำหรับโรงเรียนที่<b>เคยได้รับ TV จากมูลนิธิ</b> และอยู่ในทะเบียนโรงเรียนเป้าหมาย (<span id="nReg"></span> แห่ง)</p>
       <ul><li>แจ้ง TV ที่ชำรุดรายชั้นพร้อมรูปถ่าย</li><li>จัดสรร TV 55 นิ้ว พร้อมขาตั้ง ทดแทนเครื่องที่ชำรุด</li></ul>
-      <a class="btn gold" id="goP1" href="#">ไปยังระบบ TV ทดแทน</a>
     </section>
     <section class="card proj">
       <span class="chip tag">โครงการที่ 2</span>
       <h2>แบบสำรวจเพื่อการจัดสรรอุปกรณ์</h2>
       <p>สำหรับโรงเรียนที่ใช้ DLTV และ<b>ไม่อยู่ในทะเบียน</b>โรงเรียนที่เคยได้รับ TV จากมูลนิธิ</p>
       <ul><li>สำรวจการใช้ DLTV ห้องเรียน และอุปกรณ์</li><li>จัดสรรทีวี ขาตั้ง จานดาวเทียม และโน้ตบุ๊ก ตามร้อยละการใช้ DLTV</li></ul>
-      <a class="btn pri" href="index.html">ไปยังแบบสำรวจ</a>
     </section>
   </div>
 </main>
@@ -88,18 +86,21 @@ const ICO={tv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 mountLogos();$('#heroArt').innerHTML=WAVES;
 const ALL=(window.DLTV_RECEIVED||[]).map(r=>({moe:r[0],smis:r[1],name:r[2],amphoe:r[3],province:r[4],years:r[5],closed:!!r[6],q:(r[2]+' '+r[3]+' '+r[4]+' '+r[0]+' '+r[1]).toLowerCase()}));
 $('#nReg').textContent=fmt(ALL.length);
-const p1=$('#goP1');if(CFG.REPLACE_URL)p1.href=CFG.REPLACE_URL;else{p1.removeAttribute('href');p1.classList.add('hide')}
-function show(html){$('#res').innerHTML=html;$('#sugg').classList.add('hide')}
+let goT=null;
+function show(html){clearInterval(goT);$('#res').innerHTML=html;$('#sugg').classList.add('hide')}
+/* พาไปยังระบบอัตโนมัติ นับถอยหลัง 3 วินาที */
+function autoGo(url,label){if(!url)return;let n=3;const el=$('#cd');const tick=()=>{if(el)el.innerHTML=`กำลังพาไปยัง<b>${label}</b> ใน <b>${n}</b> วินาที…`;if(n--<=0){clearInterval(goT);location.href=url}};tick();goT=setInterval(tick,1000);
+ $('#res').querySelector('[data-stop]')?.addEventListener('click',()=>{clearInterval(goT);if(el)el.textContent='ยกเลิกการพาไปแล้ว ตรวจสอบรหัสอีกครั้งได้ด้านบน';$('#res').querySelector('[data-stop]').remove()})}
 function resP1(r){const u=replaceUrl(r.moe||r.smis);
  show(`<div class="res p1"><span class="ic">${ICO.tv}</span><div><span class="chip gold">โครงการที่ 1</span><h3>${esc(r.name)}</h3><p class="muted">อ.${esc(r.amphoe)} จ.${esc(r.province)} · รหัสกระทรวง ${esc(r.moe||'–')} · SMIS ${esc(r.smis||'–')}</p>
  <p>โรงเรียนนี้<b>เคยได้รับ TV จากมูลนิธิ</b> (เป้าหมายปี ${esc(String(r.years).replace(/,/g,', '))}) กรุณายื่นคำขอที่ <b>โครงการจัดหา TV ทดแทน</b></p>
  ${r.closed?'<p class="small" style="color:var(--warn)">ทะเบียนระบุสถานะเลิกสถานศึกษา/โอน หากไม่ถูกต้องกรุณาติดต่อเจ้าหน้าที่มูลนิธิ</p>':''}
- <div class="acts">${u?`<a class="btn gold" href="${esc(u)}">ไปยังระบบ TV ทดแทน →</a>`:'<span class="muted small">ยังไม่ได้ตั้งลิงก์ระบบ TV ทดแทน (REPLACE_URL ใน config.js)</span>'}</div></div></div>`)}
+ <div class="acts">${u?`<span class="cd" id="cd"></span><button type="button" class="btn sm ghost" data-stop>ไม่ใช่โรงเรียนนี้</button>`:'<span class="muted small">ยังไม่ได้ตั้งลิงก์ระบบ TV ทดแทน (REPLACE_URL ใน config.js)</span>'}</div></div></div>`);autoGo(u,'ระบบโครงการจัดหา TV ทดแทน')}
 function resP2(code){show(`<div class="res p2"><span class="ic">${ICO.form}</span><div><span class="chip">โครงการที่ 2</span><h3>ไม่อยู่ในทะเบียนโรงเรียนที่เคยได้รับ TV</h3>
  <p>รหัส ${esc(code)} ไม่พบในทะเบียนโครงการ TV ทดแทน กรุณากรอก<b>แบบสำรวจเพื่อการจัดสรรอุปกรณ์</b></p>
- <div class="acts"><a class="btn pri" href="${esc(surveyUrl(code))}">ไปยังแบบสำรวจ →</a></div></div></div>`)}
+ <div class="acts"><span class="cd" id="cd"></span><button type="button" class="btn sm ghost" data-stop>รหัสไม่ถูกต้อง</button></div></div></div>`);autoGo(surveyUrl(code),'แบบสำรวจเพื่อการจัดสรรอุปกรณ์')}
 function resNone(msg){show(`<div class="res p0"><span class="ic">${ICO.q}</span><div><h3>ไม่พบในทะเบียน</h3><p>${msg}</p>
- <div class="acts"><a class="btn pri" href="index.html">ไปยังแบบสำรวจ</a></div></div></div>`)}
+ </div></div>`)}
 function check(){const v=$('#q').value.trim(),d=v.replace(/\D/g,'');
  if(!v){$('#q').focus();return}
  if(/^\d+$/.test(v.replace(/[\s-]/g,''))){
