@@ -6,6 +6,7 @@ const IRDS=[['ok','ใช้ได้'],['broken','ชำรุด'],['none','�
 const CAB=[['ok','มี'],['broken','ชำรุด'],['none','ไม่มี']];
 const DISH=[['ok','ใช้ได้ปกติ'],['weak','สัญญาณไม่ดี'],['broken','ชำรุดใช้ไม่ได้'],['none','ไม่มี']];
 const PCC=[['ok','ใช้ได้'],['slow','ช้ามาก'],['broken','ชำรุด']];
+const NETT=[['fiber','Fiber / FTTx (สายไฟเบอร์)'],['dsl','ADSL / VDSL (สายโทรศัพท์)'],['mobile','4G / 5G (ซิมมือถือ / Pocket WiFi)'],['satellite','อินเทอร์เน็ตผ่านดาวเทียม (เช่น Starlink, IPSTAR)'],['gov','เน็ตประชารัฐ / USO Net'],['other','อื่น ๆ']];
 const PCUSE=[['vod','ต่อทีวีรับชมย้อนหลัง'],['media','ดาวน์โหลดใบงาน/สื่อ'],['prep','เตรียมการสอน'],['report','บันทึกผล/ส่งข้อมูล'],['other','อื่น ๆ']];
 const SPECIAL=[['no','ไม่ใช่'],['highland','พื้นที่สูง/ภูเขา'],['border','พื้นที่ชายแดน'],['island','พื้นที่เกาะ'],['remote','พื้นที่ห่างไกลทุรกันดาร'],['south','จังหวัดชายแดนภาคใต้'],['other','พื้นที่พิเศษอื่น ๆ']];
 const SIZES=[['s','ขนาดเล็ก (ไม่เกิน 120 คน)'],['m','ขนาดกลาง (121–600 คน)'],['l','ขนาดใหญ่ (601–1,499 คน)'],['xl','ขนาดใหญ่พิเศษ (1,500 คนขึ้นไป)']];
@@ -35,15 +36,15 @@ const chk=(k,l,arr,req)=>`<fieldset class="f wide" data-f="${k}"><legend>${l}${r
 const sel=(k,arr)=>`<select data-k="${k}">${opt(arr,'—')}</select>`;
 const selF=(k,l,arr,req,noBlank)=>`<label class="f"><span>${l}${req?' <b class="req">*</b>':''}</span><select data-k="${k}">${noBlank?arr.map(([v,t])=>`<option value="${v}">${t}</option>`).join(''):opt(arr)}</select></label>`;
 const DYN={
- circuits:[['type','ประเภท (Fiber, ADSL, ดาวเทียม, 4G/5G)'],['isp','ผู้ให้บริการ'],['down','Download (Mbps)','n'],['up','Upload (Mbps)','n']],
- pcs:[['type','ประเภท',[['nb','โน้ตบุ๊ก'],['pc','เดสก์ท็อป'],['tab','แท็บเล็ต']]],['owner','เจ้าของ',[['school','โรงเรียน'],['teacher','ครู']]],['year','ปีที่ได้มา (พ.ศ.)','n'],['cond','สภาพ',PCC],['use','ใช้ทำอะไรกับ DLTV',PCUSE]],
+ circuits:[['type','ประเภทอินเทอร์เน็ต',NETT],['isp','ผู้ให้บริการ'],['down','Download (Mbps)','n'],['up','Upload (Mbps)','n']],
+ pcs:[['type','ประเภท',[['nb','โน้ตบุ๊ก'],['pc','เดสก์ท็อป'],['tab','แท็บเล็ต']]],['owner','เจ้าของ',[['school','โรงเรียน'],['teacher','ครู']]],['year','ปีที่ได้มา (พ.ศ.)','n'],['cond','สภาพ',PCC],['use','ใช้ทำอะไรกับ DLTV (เลือกได้หลายข้อ)',PCUSE,'m']],
  history:[['year','ปี (พ.ศ.)','n'],['org','หน่วยงานที่ให้'],['item','อุปกรณ์'],['qty','จำนวน','n']]};
 const DYNL={circuits:'วงจรที่',rooms:'ห้องที่',buildings:'อาคารที่',pcs:'เครื่องที่',history:'รายการที่'};
 const DYNE={circuits:'ยังไม่มีวงจร',pcs:'ยังไม่มีเครื่อง ถ้าไม่มีให้เว้นไว้',history:'ยังไม่มีรายการ'};
-function field(name,i,c){const k=`${name}.${i}.${c[0]}`;return c[2]==='n'?`<input type="number" min="0" inputmode="decimal" data-k="${k}">`:Array.isArray(c[2])?`<select data-k="${k}">${opt(c[2])}</select>`:`<input type="text" data-k="${k}">`}
+function field(name,i,c){const k=`${name}.${i}.${c[0]}`;if(c[3]==='m')return`<div class="opts">${c[2].map(([v,t])=>`<label class="opt"><input type="checkbox" data-k="${k}" data-multi value="${v}">${t}</label>`).join('')}</div>`;return c[2]==='n'?`<input type="number" min="0" inputmode="decimal" data-k="${k}">`:Array.isArray(c[2])?`<select data-k="${k}">${opt(c[2])}</select>`:`<input type="text" data-k="${k}">`}
 function dynTable(name){const cols=DYN[name],rows=S[name],L=DYNL[name];
- return`<div class="rows">${rows.length?rows.map((r,i)=>`<div class="rowcard rise"><div class="rc-h"><span class="rc-n">${L} ${i+1}</span><button type="button" class="btn sm ghost" data-del="${name}" data-i="${i}" aria-label="ลบ${L} ${i+1}">ลบ</button></div><div class="grid">${cols.map(c=>`<label class="f"><span>${c[1]}</span>${field(name,i,c)}</label>`).join('')}</div></div>`).join(''):`<div class="empty-row">${DYNE[name]||''}</div>`}</div><button type="button" class="btn" data-add="${name}">+ เพิ่ม${L.replace('ที่','')}</button>`}
-function renderDyn(name){const el=document.getElementById('d-'+name);if(!el)return;if(!Array.isArray(S[name]))S[name]=[];if(name==='pcs'&&!S.pcs.length)S.pcs.push({});el.innerHTML=dynTable(name);fill(el)}
+ return`<div class="rows">${rows.length?rows.map((r,i)=>`<div class="rowcard rise"><div class="rc-h"><span class="rc-n">${L} ${i+1}</span><button type="button" class="btn sm ghost" data-del="${name}" data-i="${i}" aria-label="ลบ${L} ${i+1}">ลบ</button></div><div class="grid">${cols.map(c=>c[3]==='m'?`<fieldset class="f wide"><legend>${c[1]}</legend>${field(name,i,c)}</fieldset>`:`<label class="f"><span>${c[1]}</span>${field(name,i,c)}</label>`).join('')}</div></div>`).join(''):`<div class="empty-row">${DYNE[name]||''}</div>`}</div><button type="button" class="btn" data-add="${name}">+ เพิ่ม${L.replace('ที่','')}</button>`}
+function renderDyn(name){const el=document.getElementById('d-'+name);if(!el)return;if(!Array.isArray(S[name]))S[name]=[];if(name==='pcs'){if(!S.pcs.length)S.pcs.push({});S.pcs.forEach(p=>{if(p&&typeof p.use==='string')p.use=p.use?[p.use]:[]})}el.innerHTML=dynTable(name);fill(el)}
 const head=(id)=>{const i=STEPS.findIndex(s=>s[0]===id),s=STEPS[i];return`<header class="sh"><span class="num">${i+1}</span><div><h2>${s[1]}</h2><p class="muted">${s[2]}</p></div></header>`};
 
 function sectionsHTML(){
@@ -262,8 +263,8 @@ const visible=()=>S.use==='c'?['s1','s2']:STEPS.map(s=>s[0]);
 function renderRail(){const vs=visible();
  $('#rail').innerHTML=STEPS.map(([id,t],i)=>`<li class="${vs.includes(id)?'':'skip'}"><button type="button" data-step="${id}" ${vs.includes(id)?'':'disabled'}><span class="dot">${i+1}</span><span class="lbl">${t}</span></button></li>`).join('');renderRailMarks()}
 function renderRailMarks(){const m=issues(),cnt={};m.forEach(x=>cnt[x.sec]=(cnt[x.sec]||0)+1);
- $$('#rail button').forEach(b=>{const id=b.dataset.step;b.classList.toggle('on',id===cur);b.classList.toggle('done',!!tried[id]&&!cnt[id]);b.classList.toggle('bad',!!tried[id]&&!!cnt[id]);b.title=cnt[id]?`ขาด ${cnt[id]} รายการ`:''});
- const vs=visible(),i=vs.indexOf(cur);$('#prog i').style.width=((i+1)/vs.length*100)+'%';$('#stepNo').textContent=`ขั้นที่ ${i+1} จาก ${vs.length}`;
+ $$('#rail button').forEach(b=>{const id=b.dataset.step;b.classList.toggle('on',id===cur);b.classList.toggle('done',!!tried[id]&&!cnt[id]);b.classList.toggle('bad',!!tried[id]&&!!cnt[id]);b.title=(b.querySelector('.lbl')?.textContent||'')+(cnt[id]?` · ขาด ${cnt[id]} รายการ`:'')});
+ $('.shell')?.classList.toggle('wide',['s2','s5','s6'].includes(cur));const vs=visible(),i=vs.indexOf(cur);$('#prog i').style.width=((i+1)/vs.length*100)+'%';$('#stepNo').textContent=`ขั้นที่ ${i+1} จาก ${vs.length}`;
  $('#prev').disabled=i<=0;$('#next').classList.toggle('hide',i===vs.length-1);$('#submit').classList.toggle('hide',i!==vs.length-1);markInvalid(m)}
 $('#rail').addEventListener('click',e=>{const b=e.target.closest('button[data-step]');if(b&&!b.disabled)go(b.dataset.step)});
 function go(id){const vs=visible();if(!vs.includes(id))id=vs[vs.length-1];if(id===cur)return;const dir=vs.indexOf(id)>vs.indexOf(cur)?'inR':'inL';tried[cur]=true;
@@ -298,7 +299,7 @@ async function save(st,silent){if(saving)return false;
   S.status=r.status;S.updatedAt=r.updatedAt;verifyTel=S.coord?.[0]?.tel||verifyTel;dirty=false;
   const tm=new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});status('บันทึกแล้ว '+tm,'ok');refresh();
   if(!silent&&st!=='submitted')modal({type:'ok',title:'บันทึกร่างเรียบร้อย',body:`<p>บันทึกเมื่อ ${tm} น.</p>${stepSummary()}<p class="muted small">กลับมากรอกต่อได้ทุกเมื่อด้วยรหัสโรงเรียนและเบอร์มือถือผู้ประสานงานคนที่ 1</p>`,actions:[{label:'ตกลง กลับหน้าแรก',cls:'pri',fn:goHome}]});
-  else if(silent&&st!=='submitted')modal({type:'ok',title:'บันทึกอัตโนมัติแล้ว',body:`<p class="muted">บันทึกร่างเมื่อ ${tm} น.</p>`,actions:[],auto:1400});
+  else if(silent&&st!=='submitted')status('บันทึกอัตโนมัติแล้ว '+tm+' น.','ok');
   return true}
  catch(e){status('บันทึกไม่สำเร็จ','bad');modal({type:'err',title:silent&&st!=='submitted'?'บันทึกอัตโนมัติไม่สำเร็จ':'บันทึกไม่สำเร็จ',body:`<p>${esc(e.message||e)}</p><p class="muted small">ข้อมูลที่กรอกยังอยู่ในหน้านี้ ลองกด "บันทึกร่าง" อีกครั้ง</p>`,actions:[{label:'ลองใหม่',cls:'pri',fn:()=>save(st)},{label:'ปิด'}]});return false}
  finally{saving=false}}

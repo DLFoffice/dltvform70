@@ -160,3 +160,11 @@ th.stk{z-index:3;background:#f7f9fd}
 .ssum .d{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
 .ssum li.ok .d{background:var(--ok);color:#fff}.ssum li.ok em{color:var(--ok)}
 .ssum li.no .d{background:var(--warn-50);color:var(--warn);border:1.5px solid #e9a23b}.ssum li.no em{color:var(--warn)}
+
+/* ขั้นที่มีตารางกว้าง: ย่อแถบด้านข้างเหลือแค่หมายเลขขั้น */
+.shell{transition:grid-template-columns .35s var(--ease),max-width .35s var(--ease)}
+@media(min-width:961px){
+ .shell.wide{grid-template-columns:64px minmax(0,1fr);max-width:1440px;gap:18px}
+ .shell.wide .rail{padding:6px}.shell.wide .rail .lbl{display:none}
+ .shell.wide .rail button{justify-content:center;padding:8px 0}
+ .shell.wide .live{display:none}}
