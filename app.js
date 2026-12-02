@@ -6,6 +6,7 @@ const IRDS=[['ok','ใช้ได้'],['broken','ชำรุด'],['none','�
 const CAB=[['ok','มี'],['broken','ชำรุด'],['none','ไม่มี']];
 const DISH=[['ok','ใช้ได้ปกติ'],['weak','สัญญาณไม่ดี'],['broken','ชำรุดใช้ไม่ได้'],['none','ไม่มี']];
 const PCC=[['ok','ใช้ได้'],['slow','ช้ามาก'],['broken','ชำรุด']];
+const PCUSE=[['vod','ต่อทีวีรับชมย้อนหลัง'],['media','ดาวน์โหลดใบงาน/สื่อ'],['prep','เตรียมการสอน'],['report','บันทึกผล/ส่งข้อมูล'],['other','อื่น ๆ']];
 const SPECIAL=[['no','ไม่ใช่'],['highland','พื้นที่สูง/ภูเขา'],['border','พื้นที่ชายแดน'],['island','พื้นที่เกาะ'],['remote','พื้นที่ห่างไกลทุรกันดาร'],['south','จังหวัดชายแดนภาคใต้'],['other','พื้นที่พิเศษอื่น ๆ']];
 const SIZES=[['s','ขนาดเล็ก (ไม่เกิน 120 คน)'],['m','ขนาดกลาง (121–600 คน)'],['l','ขนาดใหญ่ (601–1,499 คน)'],['xl','ขนาดใหญ่พิเศษ (1,500 คนขึ้นไป)']];
 const TYPES=[['primary','ประถมศึกษา'],['ext','ขยายโอกาสทางการศึกษา'],['secondary','มัธยมศึกษา'],['bpp','โรงเรียนตำรวจตระเวนชายแดน'],['branch','สาขา/ศูนย์การเรียน'],['other','อื่น ๆ']];
@@ -24,7 +25,7 @@ const STEPS=[
  ['s8','ประวัติและความต้องการ','อุปกรณ์ที่เคยได้รับและที่ต้องการ'],
  ['s9','ตรวจทานและรับรอง','ตรวจความครบถ้วนและรับรองข้อมูล']];
 let cfg=JSON.parse(JSON.stringify(DEF)),S=blank(),cur='s1',dirty=false,saving=false,tried={},verifyTel='';
-function blank(){return{v:2,status:'draft',special:'no',coord:[{},{}],grades:G.map(()=>({open:false})),subj:{},formats:[],rooms:[],buildings:[{}],pcs:[],history:[],circuits:[],channels:[],elecSrc:[],pcUse:[],req:{},cert:{}}}
+function blank(){return{v:2,status:'draft',special:'no',coord:[{},{}],grades:G.map(()=>({open:false})),subj:{},formats:[],rooms:[],buildings:[{}],pcs:[{}],history:[],circuits:[],channels:[],elecSrc:[],pcUse:[],req:{},cert:{}}}
 function getP(o,k){return k.split('.').reduce((a,s)=>a==null?a:a[s],o)}
 function setP(o,k,v){const p=k.split('.');let a=o;p.slice(0,-1).forEach((s,i)=>{if(a[s]==null)a[s]=/^\d+$/.test(p[i+1])?[]:{};a=a[s]});a[p[p.length-1]]=v}
 const opt=(arr,b='— เลือก —')=>`<option value="">${b}</option>`+arr.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
@@ -35,14 +36,14 @@ const sel=(k,arr)=>`<select data-k="${k}">${opt(arr,'—')}</select>`;
 const selF=(k,l,arr,req,noBlank)=>`<label class="f"><span>${l}${req?' <b class="req">*</b>':''}</span><select data-k="${k}">${noBlank?arr.map(([v,t])=>`<option value="${v}">${t}</option>`).join(''):opt(arr)}</select></label>`;
 const DYN={
  circuits:[['type','ประเภท (Fiber, ADSL, ดาวเทียม, 4G/5G)'],['isp','ผู้ให้บริการ'],['down','Download (Mbps)','n'],['up','Upload (Mbps)','n']],
- pcs:[['type','ประเภท',[['nb','โน้ตบุ๊ก'],['pc','เดสก์ท็อป'],['tab','แท็บเล็ต']]],['owner','เจ้าของ',[['school','โรงเรียน'],['teacher','ครู']]],['year','ปีที่ได้มา (พ.ศ.)','n'],['cond','สภาพ',PCC],['use','ใช้ทำอะไรกับ DLTV']],
+ pcs:[['type','ประเภท',[['nb','โน้ตบุ๊ก'],['pc','เดสก์ท็อป'],['tab','แท็บเล็ต']]],['owner','เจ้าของ',[['school','โรงเรียน'],['teacher','ครู']]],['year','ปีที่ได้มา (พ.ศ.)','n'],['cond','สภาพ',PCC],['use','ใช้ทำอะไรกับ DLTV',PCUSE]],
  history:[['year','ปี (พ.ศ.)','n'],['org','หน่วยงานที่ให้'],['item','อุปกรณ์'],['qty','จำนวน','n']]};
 const DYNL={circuits:'วงจรที่',rooms:'ห้องที่',buildings:'อาคารที่',pcs:'เครื่องที่',history:'รายการที่'};
 const DYNE={circuits:'ยังไม่มีวงจร',pcs:'ยังไม่มีเครื่อง ถ้าไม่มีให้เว้นไว้',history:'ยังไม่มีรายการ'};
 function field(name,i,c){const k=`${name}.${i}.${c[0]}`;return c[2]==='n'?`<input type="number" min="0" inputmode="decimal" data-k="${k}">`:Array.isArray(c[2])?`<select data-k="${k}">${opt(c[2])}</select>`:`<input type="text" data-k="${k}">`}
 function dynTable(name){const cols=DYN[name],rows=S[name],L=DYNL[name];
  return`<div class="rows">${rows.length?rows.map((r,i)=>`<div class="rowcard rise"><div class="rc-h"><span class="rc-n">${L} ${i+1}</span><button type="button" class="btn sm ghost" data-del="${name}" data-i="${i}" aria-label="ลบ${L} ${i+1}">ลบ</button></div><div class="grid">${cols.map(c=>`<label class="f"><span>${c[1]}</span>${field(name,i,c)}</label>`).join('')}</div></div>`).join(''):`<div class="empty-row">${DYNE[name]||''}</div>`}</div><button type="button" class="btn" data-add="${name}">+ เพิ่ม${L.replace('ที่','')}</button>`}
-function renderDyn(name){const el=document.getElementById('d-'+name);if(!el)return;if(!Array.isArray(S[name]))S[name]=[];el.innerHTML=dynTable(name);fill(el)}
+function renderDyn(name){const el=document.getElementById('d-'+name);if(!el)return;if(!Array.isArray(S[name]))S[name]=[];if(name==='pcs'&&!S.pcs.length)S.pcs.push({});el.innerHTML=dynTable(name);fill(el)}
 const head=(id)=>{const i=STEPS.findIndex(s=>s[0]===id),s=STEPS[i];return`<header class="sh"><span class="num">${i+1}</span><div><h2>${s[1]}</h2><p class="muted">${s[2]}</p></div></header>`};
 
 function sectionsHTML(){
@@ -107,9 +108,8 @@ function sectionsHTML(){
   ${rad('rainLoss','สัญญาณหายเมื่อฝนตก',[['no','ไม่หาย'],['some','หายบางครั้ง'],['always','หายทุกครั้งที่ฝนตก']])}
  </section>
  <section class="step card" data-step="s7">${head('s7')}
-  <div class="panel small">ระบุทุกเครื่องที่ใช้กับการสอน DLTV ถ้าไม่มีให้เว้นตารางว่าง</div>
+  <div class="panel small">ระบุทุกเครื่องที่ใช้กับการสอน DLTV กด "+ เพิ่มเครื่อง" ถ้ามีมากกว่า 1 เครื่อง ถ้าไม่มีเลยให้เว้นช่องว่างไว้</div>
   <div id="d-pcs"></div>
-  ${chk('pcUse','การใช้งานกับ DLTV',[['vod','ต่อทีวีรับชมย้อนหลัง'],['media','ดาวน์โหลดใบงาน/สื่อ'],['prep','เตรียมการสอน'],['report','บันทึกผล/ส่งข้อมูล']])}
  </section>
  <section class="step card" data-step="s8">${head('s8')}
   <h3 class="sub">8.1 อุปกรณ์ที่ได้รับในรอบ 5 ปี</h3>
@@ -146,7 +146,7 @@ function renderMatrix(){const el=$('#d-matrix');if(!el)return;const og=openG();
  if(!og.length){el.innerHTML='<div class="empty-row">ติ๊ก "ชั้นที่เปิดสอน" ในขั้นที่ 1 ก่อน ตารางรายวิชาจะขึ้นตามชั้นที่เลือก</div>';return}
  const parts=[['ระดับปฐมวัย (กิจกรรม)',0,3,SUB.k],['ระดับประถมศึกษา (รายวิชา)',3,9,SUB.p],['ระดับมัธยมศึกษาตอนต้น (รายวิชา)',9,12,SUB.m]];
  el.innerHTML=`<div class="mtools"><button type="button" class="btn sm" data-mall="1">ติ๊กทุกวิชาทุกชั้น</button><button type="button" class="btn sm ghost" data-mall="0">ล้างทั้งหมด</button></div>`+parts.map(([l,a,b,list])=>{const rows=og.filter(i=>i>=a&&i<b);if(!rows.length)return'';
-  return`<h4 class="mh">${l}</h4><div class="scroll"><table class="tbl mtx"><thead><tr><th class="stk">ชั้น</th><th class="all">ทุกวิชา</th>${list.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(i=>`<tr><td class="stk"><b>${G[i]}</b></td><td class="all"><input type="checkbox" data-mrow="${i}" aria-label="ทุกวิชา ${G[i]}"></td>${list.map((x,si)=>`<td><input type="checkbox" data-k="subj.${i}.${si}" data-v="✓" aria-label="${G[i]} ${x}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}).join('');fill(el);syncRowAll()}
+  return`<h4 class="mh">${l}</h4><div class="mtxw"><table class="tbl mtx stack"><thead><tr><th class="stk">ชั้น</th><th class="all">ทุกวิชา</th>${list.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(i=>`<tr><td class="stk"><b>${G[i]}</b></td><td class="all"><input type="checkbox" data-mrow="${i}" aria-label="ทุกวิชา ${G[i]}"></td>${list.map((x,si)=>`<td><input type="checkbox" data-k="subj.${i}.${si}" data-v="✓" aria-label="${G[i]} ${x}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>`}).join('');fill(el);syncRowAll()}
 function syncRowAll(){$$('#d-matrix [data-mrow]').forEach(cb=>{const i=+cb.dataset.mrow;cb.checked=subOf(i).every((x,si)=>S.subj&&S.subj[i]&&S.subj[i][si])})}
 function setSubj(i,on){subOf(i).forEach((x,si)=>setP(S,`subj.${i}.${si}`,on?'✓':''))}
 function renderGrades(){const el=$('#d-grades');if(!el)return;const og=openG();
@@ -154,16 +154,16 @@ function renderGrades(){const el=$('#d-grades');if(!el)return;const og=openG();
   :'<div class="empty-row">ติ๊ก "ชั้นที่เปิดสอน" ในขั้นที่ 1 ก่อน</div>';fill(el)}
 function renderRooms(){const el=$('#d-rooms');if(!el)return;const og=openG();
  if(!S.rooms.length){el.innerHTML='<div class="empty-row">ติ๊ก "ชั้นที่เปิดสอน" ในขั้นที่ 1 ก่อน ระบบจะสร้างแถวห้องเรียนตามชั้นให้อัตโนมัติ</div>';return}
- el.innerHTML=`<div class="scroll etw"><table class="tbl stack etbl"><thead><tr><th class="stk">ชั้น</th><th class="n">นักเรียน</th><th>อาคารที่</th><th>ทีวี: สภาพ <b class="req">*</b></th><th>ขนาดทีวี (นิ้ว)</th><th>ปีที่ได้รับ (พ.ศ.)</th><th>ขาตั้ง/ขาแขวน</th><th>กล่อง IRD</th><th>สายสัญญาณจากจาน</th><th></th></tr></thead><tbody>${S.rooms.map((r,i)=>`<tr>
+ el.innerHTML=`<div class="etw"><table class="tbl stack etbl"><colgroup><col style="width:7%"><col style="width:7%"><col style="width:7%"><col style="width:15%"><col style="width:8%"><col style="width:10%"><col style="width:15%"><col style="width:11%"><col style="width:12%"><col style="width:8%"></colgroup><thead><tr><th class="stk">ชั้น</th><th class="n">นักเรียน</th><th>อาคารที่</th><th>ทีวี: สภาพ <b class="req">*</b></th><th>ขนาดทีวี (นิ้ว)</th><th>ปีที่ได้รับ (พ.ศ.)</th><th>ขาตั้ง/ขาแขวน</th><th>กล่อง IRD</th><th>สายสัญญาณจากจาน</th><th></th></tr></thead><tbody>${S.rooms.map((r,i)=>`<tr>
   <td class="stk">${r.auto?`<b>${G[r.g]}</b>`:r.g!=null?`<select data-k="rooms.${i}.g" data-int class="w-s">${og.map(j=>`<option value="${j}">${G[j]}</option>`).join('')}</select>`:`<input type="text" class="w-s" data-k="rooms.${i}.grades">`}</td>
   <td class="n">${r.auto?`<span id="rs${i}">${r.students?fmt(r.students):'–'}</span>`:`<input type="number" min="0" class="w-xs" data-k="rooms.${i}.students" aria-label="นักเรียน">`}</td>
   <td><input type="number" min="1" class="w-xs" data-k="rooms.${i}.bld" aria-label="อาคารที่"></td><td>${selO(`rooms.${i}.tv`,TVS)}</td>
-  <td><input type="number" min="0" class="w-xs" data-k="rooms.${i}.size" aria-label="ขนาดทีวี"></td><td><input type="number" min="0" class="w-s" data-k="rooms.${i}.year" placeholder="เช่น 2565" aria-label="ปีที่ได้รับ"></td>
+  <td><input type="number" min="0" class="w-xs" data-k="rooms.${i}.size" aria-label="ขนาดทีวี"></td><td><input type="number" min="0" class="w-s" data-k="rooms.${i}.year" placeholder="2565" aria-label="ปีที่ได้รับ"></td>
   <td>${selO(`rooms.${i}.stand`,STS)}</td><td>${selO(`rooms.${i}.ird`,IRDS)}</td><td>${selO(`rooms.${i}.cable`,CAB)}</td>
   <td>${r.auto?'':`<button type="button" class="btn sm ghost" data-delroom="${i}">ลบ</button>`}</td></tr>`).join('')}</tbody></table></div>
   <button type="button" class="btn" data-addroom ${og.length?'':'disabled'}>+ เพิ่มห้อง (ชั้นที่มีมากกว่า 1 ห้อง)</button>`;fill(el)}
 function renderBlds(){const el=$('#d-buildings');if(!el)return;const nb=Math.max(1,...S.rooms.map(r=>num(r.bld)||1));
- el.innerHTML=`<div class="scroll etw"><table class="tbl stack etbl"><thead><tr><th class="stk">อาคารที่</th><th class="n">ห้องที่ใช้ DLTV</th><th>จาน (ชุด)</th><th>ชนิดจาน</th><th>ขนาดจาน</th><th>สภาพจาน <b class="req">*</b></th><th>LNB/มัลติสวิตช์</th><th>ปีที่ติดตั้ง (พ.ศ.)</th><th></th></tr></thead><tbody>${S.buildings.map((b,i)=>`<tr>
+ el.innerHTML=`<div class="etw"><table class="tbl stack etbl"><colgroup><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:13%"><col style="width:11%"><col style="width:17%"><col style="width:14%"><col style="width:10%"><col style="width:8%"></colgroup><thead><tr><th class="stk">อาคารที่</th><th class="n">ห้องที่ใช้ DLTV</th><th>จาน (ชุด)</th><th>ชนิดจาน</th><th>ขนาดจาน</th><th>สภาพจาน <b class="req">*</b></th><th>LNB/มัลติสวิตช์</th><th>ปีที่ติดตั้ง (พ.ศ.)</th><th></th></tr></thead><tbody>${S.buildings.map((b,i)=>`<tr>
   <td class="stk"><b>อาคาร ${i+1}</b></td><td class="n"><span id="bc${i}">${fmt(b.rooms||0)}</span></td><td><input type="number" min="0" class="w-xs" data-k="buildings.${i}.dishes" aria-label="จำนวนจาน"></td>
   <td>${selO(`buildings.${i}.band`,[['C','C-Band'],['KU','KU-Band']])}</td><td><input type="text" class="w-s" data-k="buildings.${i}.size" placeholder="เช่น 1.5 ม." aria-label="ขนาดจาน"></td>
   <td>${selO(`buildings.${i}.dish`,DISH)}</td><td>${selO(`buildings.${i}.lnb`,IRDS)}</td><td><input type="number" min="0" class="w-s" data-k="buildings.${i}.year" aria-label="ปีที่ติดตั้ง"></td>
@@ -206,7 +206,7 @@ function locate(btn){
  btnBusy(btn,true,'กำลังหาตำแหน่ง');
  navigator.geolocation.getCurrentPosition(p=>{btnBusy(btn,false);S.lat=p.coords.latitude.toFixed(6);S.lng=p.coords.longitude.toFixed(6);
    $('[data-k=lat]').value=S.lat;$('[data-k=lng]').value=S.lng;$('#gpsInfo').dataset.acc=Math.round(p.coords.accuracy);touch();
-   toast(`ได้พิกัดแล้ว (คลาดเคลื่อนประมาณ ${fmt(p.coords.accuracy)} ม.)`,'ok')},
+   modal({type:'ok',title:'ได้พิกัดแล้ว',body:`<p>${S.lat}, ${S.lng}<br><span class="muted small">คลาดเคลื่อนประมาณ ${fmt(p.coords.accuracy)} ม.</span></p>`,auto:2200})},
   err=>{btnBusy(btn,false);const msg={1:'<p>เบราว์เซอร์ยังไม่ได้รับอนุญาตให้ใช้ตำแหน่ง</p><p class="muted small">กดรูปแม่กุญแจหน้าลิงก์ด้านบน → ตำแหน่ง (Location) → อนุญาต แล้วกดปุ่มอีกครั้ง</p>',2:'<p>หาตำแหน่งไม่ได้ กรุณาเปิด GPS/ตำแหน่ง ของเครื่อง แล้วลองใหม่</p>',3:'<p>ใช้เวลานานเกินไป ลองใหม่ในที่โล่งหรือใกล้หน้าต่าง</p>'}[err.code]||'<p>'+esc(err.message)+'</p>';
    modal({type:'err',title:'หาตำแหน่งไม่สำเร็จ',body:msg,actions:[{label:'ลองใหม่',cls:'pri',fn:()=>locate(btn)},{label:'ปิด'}]})},
   {enableHighAccuracy:true,timeout:20000,maximumAge:0})}
@@ -297,8 +297,8 @@ async function save(st,silent){if(saving)return false;
  try{const payload=JSON.parse(JSON.stringify(S));payload._verify=verifyTel;const r=await api('saveSurvey',payload,st||'');
   S.status=r.status;S.updatedAt=r.updatedAt;verifyTel=S.coord?.[0]?.tel||verifyTel;dirty=false;
   const tm=new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});status('บันทึกแล้ว '+tm,'ok');refresh();
-  if(!silent&&st!=='submitted')modal({type:'ok',title:'บันทึกร่างเรียบร้อย',body:`<p>บันทึกเมื่อ ${tm} น. กลับมากรอกต่อได้ด้วยรหัสโรงเรียนและเบอร์มือถือผู้ประสานงาน</p>`,auto:2200});
-  else if(silent&&st!=='submitted')toast('บันทึกร่างอัตโนมัติแล้ว','ok');
+  if(!silent&&st!=='submitted')modal({type:'ok',title:'บันทึกร่างเรียบร้อย',body:`<p>บันทึกเมื่อ ${tm} น.</p>${stepSummary()}<p class="muted small">กลับมากรอกต่อได้ทุกเมื่อด้วยรหัสโรงเรียนและเบอร์มือถือผู้ประสานงานคนที่ 1</p>`,actions:[{label:'ตกลง กลับหน้าแรก',cls:'pri',fn:goHome}]});
+  else if(silent&&st!=='submitted')modal({type:'ok',title:'บันทึกอัตโนมัติแล้ว',body:`<p class="muted">บันทึกร่างเมื่อ ${tm} น.</p>`,actions:[],auto:1400});
   return true}
  catch(e){status('บันทึกไม่สำเร็จ','bad');modal({type:'err',title:silent&&st!=='submitted'?'บันทึกอัตโนมัติไม่สำเร็จ':'บันทึกไม่สำเร็จ',body:`<p>${esc(e.message||e)}</p><p class="muted small">ข้อมูลที่กรอกยังอยู่ในหน้านี้ ลองกด "บันทึกร่าง" อีกครั้ง</p>`,actions:[{label:'ลองใหม่',cls:'pri',fn:()=>save(st)},{label:'ปิด'}]});return false}
  finally{saving=false}}
@@ -311,7 +311,11 @@ $('#submit').onclick=async()=>{visible().forEach(s=>tried[s]=true);const m=issue
 function showDone(){const t=totals(),r=evalSchool(S,cfg);
  modal({type:'ok',title:'ส่งแบบสำรวจเรียบร้อย',body:`<p>ระบบได้รับแบบสำรวจของ <b>${esc(S.name||'')}</b> แล้ว</p>
  <div class="sum"><div><span class="muted small">% การใช้ DLTV</span><b>${S.use==='c'?'–':fmt(t.p,2)+'%'}</b></div><div><span class="muted small">กลุ่ม</span><b>${S.use==='c'?'–':r.group||'–'}</b></div><div><span class="muted small">ส่งเมื่อ</span><b>${new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</b></div></div>
- <div class="panel small" style="text-align:left">แก้ไขได้จนถึงวันปิดรับ โดยใช้ <b>รหัสโรงเรียน ${esc(S.code)}</b> และ <b>เบอร์มือถือผู้ประสานงานคนที่ 1</b> ที่ "แก้ไขข้อมูลที่เคยกรอกไว้" ด้านบนของหน้า</div>`,actions:[{label:'เสร็จสิ้น',cls:'pri'}]})}
+ <div class="panel small" style="text-align:left">แก้ไขได้จนถึงวันปิดรับ โดยใช้ <b>รหัสโรงเรียน ${esc(S.code)}</b> และ <b>เบอร์มือถือผู้ประสานงานคนที่ 1</b> ที่ "แก้ไขข้อมูลที่เคยกรอกไว้" ด้านบนของหน้า</div>`,actions:[{label:'เสร็จสิ้น กลับหน้าแรก',cls:'pri',fn:resetAll}]})}
+function stepSummary(){const m=issues(),cnt={};m.forEach(x=>cnt[x.sec]=(cnt[x.sec]||0)+1);const vs=visible(),done=vs.filter(s=>!cnt[s]).length;
+ return`<div class="ssum"><div class="ssum-h"><b>ความครบถ้วน ${done}/${vs.length} ขั้น</b><span class="bar"><i style="width:${done/vs.length*100}%"></i></span></div><ul>${vs.map(id=>{const i=STEPS.findIndex(x=>x[0]===id);return`<li class="${cnt[id]?'no':'ok'}"><span class="d">${cnt[id]?'!':'✓'}</span><span>ขั้นที่ ${i+1} ${STEPS[i][1]}</span><em>${cnt[id]?`ขาด ${cnt[id]} รายการ`:'ครบ'}</em></li>`}).join('')}</ul></div>`}
+function goHome(){go(visible()[0]);setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),60)}
+function resetAll(){S=blank();verifyTel='';dirty=false;tried={};cur='s1';renderForm();status('ยังไม่ได้บันทึก');scrollTo({top:0,behavior:'smooth'})}
 $('#lBtn').onclick=async()=>{const c=$('#lCode').value.trim(),t=$('#lTel').value.trim();
  if(!/^\d{10}$/.test(c)||t.replace(/\D/g,'').length<9){modal({type:'warn',title:'ข้อมูลไม่ครบ',body:'<p>กรอกรหัสโรงเรียน 10 หลัก และเบอร์มือถือผู้ประสานงานคนที่ 1</p>'});return}
  modal({type:'loading',title:'กำลังค้นหาข้อมูลเดิม…'});
