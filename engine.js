@@ -17,7 +17,7 @@ const num=v=>{const n=Number(v);return v===''||v==null||isNaN(n)?0:n};
 function evalSchool(s,c){
  const A=c.A,w=c.w,ref=num(c.refYear)||2569,flags=[],why=[];
  let sA=0,sB=0,open=0;(s.grades||[]).forEach((g,i)=>{if(!g?.open)return;open++;const a=num(A[i]),b=num(g.B);if(b>a)flags.push(`${G[i]} กรอก B เกิน A`);sA+=a;sB+=Math.min(b,a);
-  const sj=s.subj?.[i];if(a&&b>=a&&sj&&Object.values(sj).some(x=>x==='◐'||x==='✗'))flags.push(`${G[i]} B เต็มแต่รายวิชาไม่ครบ`)});
+  const sj=s.subj&&s.subj[i],vs=sj?Object.values(sj).filter(Boolean):[];if(a&&b>=a&&vs.length&&(vs.some(x=>x==='◐'||x==='✗')||vs.filter(x=>x==='✓').length<subOf(i).length))flags.push(`${G[i]} คาบเต็มแต่ติ๊กรายวิชาไม่ครบ`)});
  const full=sA>0&&sB===sA,pct=sA?sB/sA*100:0,bd=c.bands;
  const group=full?1:pct>=bd[1]?2:pct>=bd[2]?3:pct>=bd[3]?4:pct>=bd[4]?5:0;
  const rooms=(s.rooms||[]).filter(r=>r&&(r.tv||r.grades||r.students)),blds=s.buildings||[];
@@ -47,7 +47,6 @@ function evalSchool(s,c){
  if(s.use!=='c'&&!Object.values(need).some(v=>v>0))why.push('ไม่ขาดอุปกรณ์');
  if(s.merge==='close'&&s.use!=='c')why.push('มีแผนยุบ/เลิกสถานศึกษา');if(s.merge==='merge')flags.push('มีแผนควบรวมกับโรงเรียนอื่น');if(s.merge==='considering')flags.push('อยู่ระหว่างพิจารณายุบ/ควบรวม');
  if(s.use==='b')flags.push('หยุดใช้เพราะอุปกรณ์ชำรุด ต้องตรวจสอบ');
- if(s.use!=='c'&&!s.timetableLink)flags.push('ไม่มีลิงก์ตารางสอน');
  if(miss.length&&!s.evidence)flags.push('ไม่มีรูปหลักฐานอุปกรณ์ชำรุด');
  const affected=miss.reduce((a,r)=>a+num(r.students),0);
  return{pct,full,group,score,parts,gap,need,eligible:!why.length,why,flags,affected,rooms:rooms.length,open,age}}

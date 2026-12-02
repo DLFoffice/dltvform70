@@ -100,3 +100,32 @@ details.more summary{cursor:pointer;font-weight:600;min-height:44px;display:flex
 .mact{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
 .mlist{text-align:left;max-height:48vh;overflow:auto;background:var(--warn-50);border-radius:12px;padding:10px 14px;margin-top:8px}
 .mlist ul{margin:4px 0 10px;padding-left:20px}
+/* พิกัด */
+.gps{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.gps input{flex:1 1 150px;max-width:220px}
+.gps .btn svg{flex:none}
+/* ชั้นที่เปิดสอน */
+.gpick{display:flex;flex-direction:column;gap:8px}
+.gp-row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center}
+.gp-l{font-size:14px;color:var(--mute);font-weight:600}
+.gpick .opt{min-width:68px;justify-content:center}
+fieldset.invalid .gpick .opt{border-color:var(--bad)}
+@media(max-width:600px){.gp-row{grid-template-columns:minmax(0,1fr)}}
+/* ตารางรายวิชาและตารางอุปกรณ์ */
+h4.mh{margin:18px 0 6px;font-size:15px;color:var(--ink)}
+.mtools{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+#d-matrix.invalid{outline:2px solid var(--bad);outline-offset:6px;border-radius:10px}
+.mtx th{white-space:normal;min-width:84px;text-align:center;font-size:12.5px;line-height:1.3;vertical-align:bottom}
+.mtx td{text-align:center}
+.mtx input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);cursor:pointer}
+.mtx th.all,.mtx td.all{background:var(--gold-50)}
+.stk{position:sticky;left:0;z-index:2;background:#fff;min-width:72px}
+th.stk{z-index:3;background:#f7f9fd}
+.etbl{width:max-content;min-width:100%}
+.etbl th{white-space:nowrap}
+.etbl select{min-width:150px}
+.w-xs{width:84px!important}.w-s{width:118px!important}
+.etw{border:1px solid var(--line);border-radius:12px;margin:12px 0}
+.etw+.btn{margin-top:2px}
+@media(max-width:600px){.stk{position:static}.etbl{width:100%}.etbl select,.w-s,.w-xs{width:100%!important;min-width:0}}
+@media(max-width:600px){.actionbar .mid{display:none}}
