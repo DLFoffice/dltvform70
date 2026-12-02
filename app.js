@@ -281,22 +281,22 @@ document.addEventListener('keydown',e=>{if(e.altKey&&e.key==='ArrowRight')$('#ne
 const ICON={loading:'<div class="mspin"></div>',ok:'<svg class="check anim" viewBox="0 0 84 84"><circle cx="42" cy="42" r="39"/><path d="M26 43 l11 11 l21 -23"/></svg>',
  err:'<svg class="mic err" viewBox="0 0 84 84"><circle cx="42" cy="42" r="39"/><path d="M30 30 L54 54 M54 30 L30 54"/></svg>',warn:'<svg class="mic warn" viewBox="0 0 84 84"><circle cx="42" cy="42" r="39"/><path d="M42 24 V48 M42 58 V60"/></svg>'};
 let mTimer=null;
-function modal({type='ok',title='',body='',actions,auto}={}){clearTimeout(mTimer);const m=$('#modal');
+function modal({type='ok',title='',body='',actions,auto,lock}={}){clearTimeout(mTimer);const m=$('#modal');m.dataset.lock=lock?'1':'';
  $('#mIcon').innerHTML=ICON[type]||'';$('#mTitle').textContent=title;$('#mBody').innerHTML=body;m.dataset.type=type;
  const acts=actions||(type==='loading'?[]:[{label:'ตกลง',cls:'pri'}]);
  $('#mAct').innerHTML=acts.map((a,i)=>`<button type="button" class="btn ${a.cls||''}" data-i="${i}">${esc(a.label)}</button>`).join('');
- $$('#mAct button').forEach(b=>b.onclick=()=>{const a=acts[+b.dataset.i];closeModal();a.fn&&a.fn()});
+ $$('#mAct button').forEach(b=>b.onclick=()=>{const a=acts[+b.dataset.i];if(!lock)closeModal();a.fn&&a.fn()});
  m.classList.remove('hide');const card=m.querySelector('.card');card.style.animation='none';void card.offsetWidth;card.style.animation='';
  setTimeout(()=>$('#mAct button')?.focus(),50);if(auto)mTimer=setTimeout(closeModal,auto)}
 function closeModal(){clearTimeout(mTimer);$('#modal').classList.add('hide')}
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&$('#modal').dataset.type!=='loading')closeModal()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classList.contains('hide')&&$('#modal').dataset.type!=='loading')closeModal()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&$('#modal').dataset.type!=='loading'&&!$('#modal').dataset.lock)closeModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classList.contains('hide')&&$('#modal').dataset.type!=='loading'&&!$('#modal').dataset.lock)closeModal()});
 
 /* ---------- save / submit / load ---------- */
 function status(t,kind=''){const el=$('#saveSt');el.textContent=t;el.className='st '+kind}
 function replaceNotice(r){const u=replaceUrl(r.moe||r.smis);
  modal({type:'warn',title:'โรงเรียนนี้อยู่ในโครงการจัดหา TV ทดแทน',body:`<p><b>${esc(r.name)}</b><br><span class="muted">อ.${esc(r.amphoe)} จ.${esc(r.province)} · เป็นโรงเรียนเป้าหมายของมูลนิธิ ปี ${esc(String(r.years).replace(/,/g,', '))}</span></p><p>โรงเรียนที่เคยได้รับ TV จากมูลนิธิ ให้ยื่นคำขอที่<b>ระบบโครงการจัดหา TV ทดแทน</b> ไม่ต้องกรอกแบบสำรวจนี้</p>`,
-  actions:[...(u?[{label:'ไปยังระบบ TV ทดแทน',cls:'pri',fn:()=>{dirty=false;location.href=u}}]:[]),{label:'แก้รหัสโรงเรียน',fn:()=>{go('s1');setTimeout(()=>document.querySelector('[data-k=code]')?.focus(),300)}}]})}
+  lock:true,actions:[{label:'ไปยังระบบ TV ทดแทน',cls:'pri',fn:()=>{dirty=false;if(u)location.href=u}}]})}
 async function save(st,silent){if(saving)return false;
  {const r=inReplace(S.code);if(r){replaceNotice(r);return false}}
  if(!/^\d{10}$/.test(String(S.code||''))){if(!silent){tried.s1=true;go('s1');refresh();modal({type:'warn',title:'ยังบันทึกไม่ได้',body:'<p>กรุณากรอก <b>รหัสโรงเรียน 10 หลัก</b> ในขั้นที่ 1 ก่อน ระบบใช้รหัสนี้เป็นตัวระบุแบบสำรวจของโรงเรียน</p>'})}return false}
