@@ -4,7 +4,7 @@ window.DLTV_CONFIG = {
   API_URL: 'https://script.google.com/macros/s/AKfycbxfCETJzdFIY3sKCjCtzLlc80CoqoilXWIdnDhyi8NhpS35cyPcUIrdOA2ZRPpX4CjUUA/exec',
 
   /* ลิงก์ระบบโครงการจัดหา TV ทดแทน (สำหรับโรงเรียนที่เคยได้รับ TV จากมูลนิธิ) เช่น https://<ชื่อผู้ใช้>.github.io/dltvallocate/ */
-  REPLACE_URL: 'https://<ชื่อผู้ใช้>.github.io/dltvallocate/',
+  REPLACE_URL: 'https://dltvallocate.vercel.app/',
 
   /* โลโก้: ระบบลองไฟล์ในโฟลเดอร์ assets ก่อน ถ้าไม่มีจะใช้ URL จากเว็บไซต์ DLTV
      แนะนำให้ดาวน์โหลดโลโก้มาเก็บไว้ใน docs/assets/ ตามชื่อด้านล่าง เพื่อให้โลโก้ขึ้นในไฟล์ PDF ด้วย */
