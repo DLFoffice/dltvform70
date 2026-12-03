@@ -342,7 +342,7 @@ async function save(st,silent){if(saving)return false;
  try{const payload=JSON.parse(JSON.stringify(S));payload._verify=verifyTel;const r=await api('saveSurvey',payload,st||'');lastSave=r;
   S.status=r.status;S.updatedAt=r.updatedAt;verifyTel=S.coord?.[0]?.tel||verifyTel;dirty=false;
   const tm=new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});status('บันทึกแล้ว '+tm,'ok');refresh();
-  if(!silent&&st!=='submitted')modal({type:'ok',title:'บันทึกร่างเรียบร้อย',body:`<p>บันทึกเมื่อ ${tm} น.</p>${stepSummary()}<p class="muted small">กลับมากรอกต่อได้ทุกเมื่อด้วยรหัสโรงเรียนและเบอร์มือถือผู้ประสานงานคนที่ 1</p>`,actions:[{label:'ตกลง กลับหน้าแรก',cls:'pri',fn:goHome}]});
+  if(!silent&&st!=='submitted')modal({type:'ok',title:'บันทึกร่างเรียบร้อย',body:`<p>บันทึกเมื่อ ${tm} น.</p>${stepSummary()}<p class="muted small">กลับมากรอกต่อได้ทุกเมื่อด้วยรหัสโรงเรียนและเบอร์มือถือผู้ประสานงานคนที่ 1</p>`,lock:true,actions:[{label:'ตกลง กลับหน้าตรวจสอบโครงการ',cls:'pri',fn:toStart}]});
   else if(silent&&st!=='submitted')status('บันทึกอัตโนมัติแล้ว '+tm+' น.','ok');
   return true}
  catch(e){status('บันทึกไม่สำเร็จ','bad');modal({type:'err',title:silent&&st!=='submitted'?'บันทึกอัตโนมัติไม่สำเร็จ':'บันทึกไม่สำเร็จ',body:`<p>${esc(e.message||e)}</p><p class="muted small">ข้อมูลที่กรอกยังอยู่ในหน้านี้ ลองกด "บันทึกร่าง" อีกครั้ง</p>`,actions:[{label:'ลองใหม่',cls:'pri',fn:()=>save(st)},{label:'ปิด'}]});return false}
@@ -358,17 +358,19 @@ function showDone(){const r=lastSave||{},code=S.code,tel=S.coord?.[0]?.tel||veri
  if(r.pdf)dlBase64(r.pdf,r.pdfName||`หลักฐานแบบสำรวจDLTV_${code}.pdf`);
  const again=async()=>{modal({type:'loading',title:'กำลังเตรียมเอกสารหลักฐาน…',body:'<p class="muted">กรุณารอสักครู่</p>'});
   try{const d=await api('getReceipt',code,tel);dlBase64(d.pdf,d.pdfName);r.pdf=d.pdf;r.pdfName=d.pdfName;show()}
-  catch(e){modal({type:'err',title:'ดาวน์โหลดเอกสารไม่สำเร็จ',body:`<p>${esc(e.message||e)}</p><p class="muted small">แบบสำรวจส่งเข้าระบบแล้ว ดาวน์โหลดหลักฐานภายหลังได้</p>`,actions:[{label:'ลองใหม่',cls:'pri',fn:again},{label:'กลับหน้าแรก',fn:resetAll}]})}};
+  catch(e){modal({type:'err',title:'ดาวน์โหลดเอกสารไม่สำเร็จ',body:`<p>${esc(e.message||e)}</p><p class="muted small">แบบสำรวจส่งเข้าระบบแล้ว ดาวน์โหลดหลักฐานภายหลังได้</p>`,actions:[{label:'ลองใหม่',cls:'pri',fn:again},{label:'กลับหน้าตรวจสอบโครงการ',fn:toStart}]})}};
  const show=()=>modal({type:'ok',lock:true,title:'ส่งแบบสำรวจเรียบร้อย',body:`<p>ระบบได้รับแบบสำรวจของ <b>${esc(name)}</b> แล้ว</p>
  <div class="sum" style="grid-template-columns:1fr 1fr"><div><span class="muted small">รหัสโรงเรียน</span><b>${esc(code)}</b></div><div><span class="muted small">ส่งเมื่อ</span><b>${when}</b></div></div>
  ${r.pdf?'<div class="panel ok small" style="text-align:left"><b>ดาวน์โหลดเอกสารหลักฐานการส่งแล้ว</b> (ไฟล์ PDF) เก็บไว้เป็นหลักฐาน ถ้าไฟล์ไม่ขึ้นให้กดปุ่ม "ดาวน์โหลดหลักฐาน (PDF)"</div>':'<div class="panel warn small" style="text-align:left">ระบบยังเตรียมเอกสารหลักฐานไม่สำเร็จ กดปุ่ม "ดาวน์โหลดหลักฐาน (PDF)" เพื่อลองอีกครั้ง</div>'}
  <div class="panel small" style="text-align:left">แก้ไขได้จนถึงวันปิดรับ โดยใช้ <b>รหัสโรงเรียน ${esc(code)}</b> และ <b>เบอร์มือถือผู้ประสานงานคนที่ 1</b> ที่ "แก้ไขข้อมูลที่เคยกรอกไว้" ด้านบนของหน้า ส่งใหม่เมื่อใดจะได้เอกสารหลักฐานฉบับใหม่</div>`,
-  actions:[{label:'ดาวน์โหลดหลักฐาน (PDF)',fn:()=>{if(r.pdf)dlBase64(r.pdf,r.pdfName);else again()}},{label:'เสร็จสิ้น กลับหน้าแรก',cls:'pri',fn:()=>{closeModal();resetAll()}}]});
+  actions:[{label:'ดาวน์โหลดหลักฐาน (PDF)',fn:()=>{if(r.pdf)dlBase64(r.pdf,r.pdfName);else again()}},{label:'เสร็จสิ้น กลับหน้าตรวจสอบโครงการ',cls:'pri',fn:toStart}]});
  show()}
 function stepSummary(){const m=issues(),cnt={};m.forEach(x=>cnt[x.sec]=(cnt[x.sec]||0)+1);const vs=visible(),done=vs.filter(s=>!cnt[s]).length;
  return`<div class="ssum"><div class="ssum-h"><b>ความครบถ้วน ${done}/${vs.length} ขั้น</b><span class="bar"><i style="width:${done/vs.length*100}%"></i></span></div><ul>${vs.map(id=>{const i=STEPS.findIndex(x=>x[0]===id);return`<li class="${cnt[id]?'no':'ok'}"><span class="d">${cnt[id]?'!':'✓'}</span><span>ขั้นที่ ${i+1} ${STEPS[i][1]}</span><em>${cnt[id]?`ขาด ${cnt[id]} รายการ`:'ครบ'}</em></li>`}).join('')}</ul></div>`}
-function goHome(){go(visible()[0]);setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),60)}
-function resetAll(){S=blank();verifyTel='';dirty=false;tried={};cur='s1';renderForm();status('ยังไม่ได้บันทึก');scrollTo({top:0,behavior:'smooth'})}
+/* หลังบันทึก/ส่ง กลับไปหน้าตรวจสอบโครงการ (start) เพื่อกันกรอกซ้ำ */
+function toStart(){dirty=false;S=blank();location.href='start.html'}
+function goHome(){toStart()}
+function resetAll(){toStart()}
 $('#lBtn').onclick=async()=>{const c=$('#lCode').value.trim(),t=$('#lTel').value.trim();
  if(!/^\d{10}$/.test(c)||t.replace(/\D/g,'').length<9){modal({type:'warn',title:'ข้อมูลไม่ครบ',body:'<p>กรอกรหัสโรงเรียน 10 หลัก และเบอร์มือถือผู้ประสานงานคนที่ 1</p>'});return}
  modal({type:'loading',title:'กำลังค้นหาข้อมูลเดิม…'});
