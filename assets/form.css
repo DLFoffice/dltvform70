@@ -170,3 +170,4 @@ th.stk{z-index:3;background:#f7f9fd}
  .shell.wide .live{display:none}}
 
 .hero p.xlink{font-size:15px;margin-top:12px;color:#fff}.hero p.xlink a{color:var(--gold);font-weight:600}
+[data-f="royalList"] .opts,[data-f="useMode"] .opts{display:grid;grid-template-columns:1fr;gap:6px}[data-f="royalList"] .opt,[data-f="useMode"] .opt{align-items:flex-start;line-height:1.5}

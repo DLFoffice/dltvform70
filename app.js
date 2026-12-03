@@ -13,6 +13,8 @@ const SIZES=[['s','ขนาดเล็ก (ไม่เกิน 120 คน)']
 const TYPES=[['primary','ประถมศึกษา'],['ext','ขยายโอกาสทางการศึกษา'],['secondary','มัธยมศึกษา'],['bpp','โรงเรียนตำรวจตระเวนชายแดน'],['branch','สาขา/ศูนย์การเรียน'],['other','อื่น ๆ']];
 const MERGE=[['none','ไม่มีแผน'],['merge','มีแผนควบรวมกับโรงเรียนอื่น'],['close','มีแผนยุบ / เลิกสถานศึกษา'],['considering','อยู่ระหว่างพิจารณา']];
 const FORMATS=[['all_grades','จัดครบทุกระดับชั้น'],['some_grades','จัดบางระดับชั้น'],['all_subj','จัดครบ 8 กลุ่มสาระการเรียนรู้'],['some_subj','จัดบางกลุ่มสาระการเรียนรู้']];
+const ROYAL=[['r1','กลุ่มโรงเรียนโครงการพัฒนาเด็กและเยาวชนในถิ่นทุรกันดารฯ (กพด.)'],['r2','โรงเรียนโครงการกองทุนการศึกษา'],['r3','กลุ่มโรงเรียนโครงการด้วยรักและห่วงใยในสมเด็จพระเทพรัตนราชสุดาฯ สยามบรมราชกุมารี'],['r4','กลุ่มโรงเรียนราชประชานุเคราะห์ ในพระบรมราชูปถัมภ์'],['r5','โรงเรียนเจ้าพ่อหลวงอุปถัมภ์ และเจ้าแม่หลวงอุปถัมภ์'],['r6','โรงเรียนในพระบรมราชานุเคราะห์'],['r7','โรงเรียนในพระบรมราชูปถัมภ์'],['r8','โรงเรียนพระราชูปถัมภ์ สมเด็จพระเทพรัตนราชสุดาฯ สยามบรมราชกุมารี'],['r9','โรงเรียนพระราชูปถัมภ์ สมเด็จพระบรมโอรสาธิราชฯ สยามมกุฎราชกุมาร'],['r10','โรงเรียนพระอุปถัมภ์ทูลกระหม่อมหญิงอุบลรัตนราชกัญญา สิริวัฒนาพรรณวดี'],['r11','โรงเรียนเฉลิมพระเกียรติสมเด็จพระศรีนครินทร์ ในพระราชูปถัมภ์สมเด็จพระเทพรัตนราชสุดาฯ สยามบรมราชกุมารี'],['r12','โรงเรียนเฉลิมพระเกียรติ สมเด็จพระเจ้าพี่นางเธอ เจ้าฟ้ากัลยาณิวัฒนา กรมหลวงนราธิวาสราชนครินทร์'],['r13','โรงเรียนนวมินทราชินูทิศ เฉลิมพระเกียรติสมเด็จพระนางเจ้าสิริกิติ์ พระบรมราชินีนาถ บรมราชินีนาถราชวิทยาลัย'],['r14','โรงเรียนกาญจนาภิเษกวิทยาลัย และเฉลิมพระเกียรติ พระบาทสมเด็จพระเจ้าอยู่หัวภูมิพลอดุลยเดช ทรงครองสิริราชสมบัติครบ 50 ปี'],['r15','กลุ่มโรงเรียนสังวาลย์วิทย์ และสมเด็จพระศรีนครินทราบรมราชชนนี'],['r16','กลุ่มโรงเรียนร่มเกล้า'],['r17','โรงเรียนรัชดาภิเษก'],['r18','โรงเรียนรัชมังคลาภิเษก'],['r19','โรงเรียนนวมินทราชูทิศ'],['r20','โรงเรียนจุฬาภรณราชวิทยาลัย'],['other','อื่น ๆ (ระบุ)']];
+const USEMODE=[['full','ใช้เทปการสอน แผนการจัดการเรียนรู้ และสื่อการเรียนรู้ (PowerPoint ใบงาน ใบความรู้) ครบทั้งชุด'],['media_self','ใช้เฉพาะสื่อการเรียนรู้ (PowerPoint ใบงาน ใบความรู้) โดยครูเป็นผู้สอนเอง'],['media_extra','ใช้เฉพาะสื่อการเรียนรู้ (PowerPoint ใบงาน ใบความรู้) ในการสอนซ่อมเสริมและทบทวนความรู้ นอกเวลาเรียน'],['tape_sub','ใช้เฉพาะเทปการสอน เมื่อครูผู้สอนมีภารกิจอื่น ๆ']];
 const PIN='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg>';
 const sizeFor=n=>!n?'':n<=120?'s':n<=600?'m':n<1500?'l':'xl';
 const STEPS=[
@@ -26,7 +28,7 @@ const STEPS=[
  ['s8','ประวัติและความต้องการ','อุปกรณ์ที่เคยได้รับและที่ต้องการ'],
  ['s9','ตรวจทานและรับรอง','ตรวจความครบถ้วนและรับรองข้อมูล']];
 let cfg=JSON.parse(JSON.stringify(DEF)),S=blank(),cur='s1',dirty=false,saving=false,tried={},verifyTel='';
-function blank(){return{v:2,status:'draft',special:'no',coord:[{},{}],grades:G.map(()=>({open:false})),subj:{},formats:[],rooms:[],buildings:[{}],pcs:[{}],history:[],circuits:[],channels:[],elecSrc:[],pcUse:[],req:{},cert:{}}}
+function blank(){return{v:2,status:'draft',special:'no',coord:[{},{}],grades:G.map(()=>({open:false})),subj:{},formats:[],useMode:[],royalList:[],rooms:[],buildings:[{}],pcs:[{}],history:[],circuits:[],channels:[],elecSrc:[],pcUse:[],req:{},cert:{}}}
 function getP(o,k){return k.split('.').reduce((a,s)=>a==null?a:a[s],o)}
 function setP(o,k,v){const p=k.split('.');let a=o;p.slice(0,-1).forEach((s,i)=>{if(a[s]==null)a[s]=/^\d+$/.test(p[i+1])?[]:{};a=a[s]});a[p[p.length-1]]=v}
 const opt=(arr,b='— เลือก —')=>`<option value="">${b}</option>`+arr.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
@@ -52,8 +54,10 @@ function sectionsHTML(){
  <section class="step card" data-step="s1">${head('s1')}
   <div class="grid">${inp('code','รหัสโรงเรียน (10 หลัก)',{req:1,ph:'เช่น 1010720001',im:'numeric'})}${inp('name','ชื่อโรงเรียน',{req:1})}${inp('tambon','ตำบล')}${inp('amphoe','อำเภอ')}${inp('province','จังหวัด',{req:1})}${inp('zip','รหัสไปรษณีย์',{im:'numeric'})}${inp('phone','โทรศัพท์โรงเรียน',{t:'tel'})}
   <div class="f wide"><span>พิกัดที่ตั้งโรงเรียน</span><div class="gps"><input type="text" inputmode="decimal" data-k="lat" placeholder="ละติจูด" aria-label="ละติจูด"><input type="text" inputmode="decimal" data-k="lng" placeholder="ลองจิจูด" aria-label="ลองจิจูด"><button type="button" class="btn pri" id="gpsBtn">${PIN}ใช้ตำแหน่งปัจจุบัน</button></div><span class="muted small" id="gpsInfo">กดปุ่มขณะอยู่ที่โรงเรียน ระบบจะใส่พิกัดให้อัตโนมัติ</span></div></div>
-  ${rad('affil','สังกัด',[['obec','สพฐ.'],['bpp','ตชด.'],['lao','อปท.'],['private','เอกชน'],['other','อื่น ๆ']],1)}
-  <div class="grid">${inp('parent','ต้นสังกัด',{req:1,w:'wide',ph:'เช่น สพป.น่าน เขต 1 / สพม.ตาก / กก.ตชด.34 / อบต.…'})}</div>
+  ${rad('affil','สังกัด',[['obec','สพฐ.'],['bpp','ตชด.'],['lao','อปท.'],['private','สช.'],['onie','สกร.'],['other','อื่น ๆ']],1)}
+  <div class="grid">${inp('parent','ต้นสังกัด',{req:1,w:'wide',ph:'เช่น สพป.น่าน เขต 1 / สพม.ตาก / กก.ตชด.34 / สช.จังหวัด… / สกร.อำเภอ… / อบต.…'})}</div>
+  ${rad('royal','เป็นโรงเรียนในโครงการพระราชดำริ หรือในพระอุปถัมภ์หรือไม่',[['no','ไม่เป็น'],['yes','เป็น']],1)}
+  <div id="royalBox" class="hide">${chk('royalList','โครงการ/กลุ่มโรงเรียน (เลือกได้มากกว่า 1 ข้อ)',ROYAL,1)}<div class="grid">${inp('royalOther','อื่น ๆ ระบุ',{w:'wide roO',req:1})}</div></div>
   <fieldset class="f wide" data-f="grades"><legend>ชั้นที่เปิดสอน (ติ๊กทุกชั้นที่มีนักเรียน) <b class="req">*</b></legend><div class="gpick">${[['ปฐมวัย',0,3],['ประถมศึกษา',3,9],['มัธยมศึกษาตอนต้น',9,12]].map(([l,a,b])=>`<div class="gp-row"><span class="gp-l">${l}</span><div class="opts">${G.slice(a,b).map((g,j)=>`<label class="opt"><input type="checkbox" data-k="grades.${a+j}.open">${g}</label>`).join('')}</div></div>`).join('')}</div><span class="muted small" id="gCount"></span></fieldset>
   <div class="grid">${inp('students','จำนวนนักเรียนทั้งหมด (คน)',{t:'number',req:1})}${inp('teachers','จำนวนครู (คน)',{t:'number',req:1})}${selF('special','พื้นที่พิเศษ',SPECIAL,0,1)}</div>
   <div class="grid">${selF('size','ขนาดโรงเรียน',SIZES,1)}${selF('stype','ประเภทโรงเรียน',TYPES,1)}</div>
@@ -69,11 +73,12 @@ function sectionsHTML(){
   <div id="s2more"><div class="grid">${inp('years','2.2 ใช้ DLTV มาแล้ว (ปี)',{t:'number'})}</div>
   ${chk('formats','2.3 รูปแบบการจัดการศึกษาทางไกลผ่านดาวเทียมของโรงเรียน (ตอบได้มากกว่า 1 ข้อ)',FORMATS,1)}
   <div class="grid">${inp('formatGrades','จัดบางระดับชั้น ได้แก่',{w:'wide fgB',req:1})}${inp('formatSubj','จัดบางกลุ่มสาระการเรียนรู้ ได้แก่',{w:'wide fsB',req:1})}</div>
-  <h3 class="sub">2.4 รายวิชา/กิจกรรมที่ใช้ DLTV <b class="req">*</b></h3>
+  ${chk('useMode','2.4 ลักษณะการใช้ DLTV ในการจัดการเรียนการสอน (ตอบได้มากกว่า 1 ข้อ)',USEMODE,1)}
+  <h3 class="sub">2.5 รายวิชา/กิจกรรมที่ใช้ DLTV <b class="req">*</b></h3>
   <p class="muted small">ติ๊กรายวิชาที่ใช้ DLTV ในแต่ละชั้น ระดับปฐมวัยเป็นกิจกรรม แสดงเฉพาะชั้นที่เปิดสอนจากขั้นที่ 1</p>
   <div id="d-matrix" data-f="matrix"></div>
-  ${rad('sched','2.5 รูปแบบการจัดตารางสอน',[['origin','ตามตารางออกอากาศของโรงเรียนต้นทาง'],['own','ปรับตามบริบทของโรงเรียน']],1)}
-  ${chk('channels','2.6 ช่องทางรับชม (เลือกได้หลายข้อ)',[['sat','จานดาวเทียม'],['live','อินเทอร์เน็ต รับชมสด'],['vod','อินเทอร์เน็ต รับชมย้อนหลัง'],['other','อื่น ๆ']])}</div>
+  ${rad('sched','2.6 รูปแบบการจัดตารางสอน',[['origin','ตามตารางออกอากาศของโรงเรียนต้นทาง'],['own','ปรับตามบริบทของโรงเรียน']],1)}
+  ${chk('channels','2.7 ช่องทางรับชม (เลือกได้หลายข้อ)',[['sat','จานดาวเทียม'],['live','อินเทอร์เน็ต รับชมสด'],['vod','อินเทอร์เน็ต รับชมย้อนหลัง'],['other','อื่น ๆ']])}</div>
   <div id="certSlot2"></div>
  </section>
  <section class="step card" data-step="s3">${head('s3')}
@@ -219,6 +224,7 @@ function refresh(){
  if(syncRooms()){renderRooms();renderBlds()}else{S.rooms.forEach((r,i)=>{const e=document.getElementById('rs'+i);if(e)e.textContent=r.students?fmt(r.students):'–'});S.buildings.forEach((b,i)=>{const e=document.getElementById('bc'+i);if(e)e.textContent=fmt(b.rooms||0)})}
  const t=totals(),og=openG();
  if($('#gCount'))$('#gCount').textContent=og.length?`เปิดสอน ${og.length} ชั้น: ${og.map(i=>G[i]).join(' ')}`:'';
+ const ry=S.royal==='yes';$('#royalBox')?.classList.toggle('hide',!ry);$('.roO')?.classList.toggle('hide',!(ry&&(S.royalList||[]).includes('other')));
  const fm=S.formats||[];$('.fgB')?.classList.toggle('hide',!fm.includes('some_grades'));$('.fsB')?.classList.toggle('hide',!fm.includes('some_subj'));
  const gi=$('#gpsInfo');if(gi){const ok=/^-?\d+(\.\d+)?$/.test(String(S.lat||'').trim())&&/^-?\d+(\.\d+)?$/.test(String(S.lng||'').trim());gi.innerHTML=ok?`${gi.dataset.acc?`คลาดเคลื่อนประมาณ ${fmt(gi.dataset.acc)} ม. · `:''}<a href="https://www.google.com/maps?q=${encodeURIComponent(S.lat)},${encodeURIComponent(S.lng)}" target="_blank" rel="noopener">ดูตำแหน่งบนแผนที่</a>`:'กดปุ่มขณะอยู่ที่โรงเรียน ระบบจะใส่พิกัดให้อัตโนมัติ'}
  G.forEach((g,i)=>{const r=S.grades[i]||{},c=document.getElementById('pc'+i);if(!c)return;const A=num(cfg.A[i]);c.textContent=r.open&&A?fmt(Math.min(num(r.B),A)/A*100,2):'–';c.closest('tr').classList.toggle('off',!r.open)});
@@ -240,13 +246,13 @@ function refresh(){
 
 /* ---------- validation ---------- */
 function issues(){const m=[];const q=(c,sec,t,k)=>{if(!c)m.push({sec,t,k})};
- q(/^\d{10}$/.test(String(S.code||'')),'s1','รหัสโรงเรียน 10 หลัก','code');q(S.name,'s1','ชื่อโรงเรียน','name');q(S.province,'s1','จังหวัด','province');q(S.affil,'s1','สังกัด','affil');
+ q(/^\d{10}$/.test(String(S.code||'')),'s1','รหัสโรงเรียน 10 หลัก','code');q(S.name,'s1','ชื่อโรงเรียน','name');q(S.province,'s1','จังหวัด','province');q(S.affil,'s1','สังกัด','affil');q(S.royal,'s1','โครงการพระราชดำริ/พระอุปถัมภ์','royal');if(S.royal==='yes'){const rl=S.royalList||[];q(rl.length,'s1','เลือกโครงการพระราชดำริ/พระอุปถัมภ์','f:royalList');if(rl.includes('other'))q(String(S.royalOther||'').trim(),'s1','ระบุโครงการอื่น ๆ','royalOther')}
  if(/^\d{10}$/.test(String(S.code||'')))q(!inReplace(S.code),'s1','รหัสนี้อยู่ในโครงการจัดหา TV ทดแทน (ยื่นที่ระบบ TV ทดแทน)','code');
  q(S.parent,'s1','ต้นสังกัด','parent');q(openG().length,'s1','ติ๊กชั้นที่เปิดสอนอย่างน้อย 1 ชั้น','f:grades');q(num(S.students)>0,'s1','จำนวนนักเรียนทั้งหมด','students');q(S.teachers!==''&&S.teachers!=null,'s1','จำนวนครู','teachers');q(S.size,'s1','ขนาดโรงเรียน','size');q(S.stype,'s1','ประเภทโรงเรียน','stype');q(S.merge,'s1','แผนยุบ/ควบรวม','merge');
  q(S.coord?.[0]?.name,'s1','ชื่อผู้ประสานงานคนที่ 1','coord.0.name');q(String(S.coord?.[0]?.tel||'').replace(/\D/g,'').length>=9,'s1','มือถือผู้ประสานงานคนที่ 1','coord.0.tel');
  q(S.use,'s2','สถานะการใช้ DLTV (2.1)','use');
- if(S.use&&S.use!=='c'){const fm=S.formats||[];q(fm.length,'s2','รูปแบบการจัด DLTV (2.3)','f:formats');if(fm.includes('some_grades'))q(S.formatGrades,'s2','ระดับชั้นที่จัด (2.3)','formatGrades');if(fm.includes('some_subj'))q(S.formatSubj,'s2','กลุ่มสาระที่จัด (2.3)','formatSubj');
-  q(openG().some(i=>S.subj&&S.subj[i]&&Object.values(S.subj[i]).some(Boolean)),'s2','ติ๊กรายวิชาที่ใช้ DLTV (2.4)','f:matrix');q(S.sched,'s2','รูปแบบตารางสอน (2.5)','sched');
+ if(S.use&&S.use!=='c'){const fm=S.formats||[];q(fm.length,'s2','รูปแบบการจัด DLTV (2.3)','f:formats');if(fm.includes('some_grades'))q(S.formatGrades,'s2','ระดับชั้นที่จัด (2.3)','formatGrades');if(fm.includes('some_subj'))q(S.formatSubj,'s2','กลุ่มสาระที่จัด (2.3)','formatSubj');q((S.useMode||[]).length,'s2','ลักษณะการใช้ DLTV (2.4)','f:useMode');
+  q(openG().some(i=>S.subj&&S.subj[i]&&Object.values(S.subj[i]).some(Boolean)),'s2','ติ๊กรายวิชาที่ใช้ DLTV (2.5)','f:matrix');q(S.sched,'s2','รูปแบบตารางสอน (2.6)','sched');
   q(S.road,'s3','พื้นผิวถนน','road');q(S.vehicle,'s3','พาหนะที่เข้าถึงได้','vehicle');q(S.elec,'s3','สถานะไฟฟ้า','elec');q(S.net,'s3','อินเทอร์เน็ต','net');q(S.director,'s3','ผู้บริหารสถานศึกษา','director');
   openG().forEach(i=>{const g=S.grades[i];q(g.students!==''&&g.students!=null,'s4',`จำนวนนักเรียนชั้น ${G[i]}`,`grades.${i}.students`);q(g.B!==''&&g.B!=null,'s4',`คาบที่ใช้จริง (B) ชั้น ${G[i]}`,`grades.${i}.B`)});
   S.rooms.forEach((r,i)=>q(r.tv,'s5',`สภาพทีวี ห้อง ${r.grades||i+1}`,`rooms.${i}.tv`));
