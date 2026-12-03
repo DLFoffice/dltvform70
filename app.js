@@ -189,8 +189,27 @@ function lockDMC(){const n=$('#dmcNote');if(!n)return;const on=!!S.dmc&&!!dmcGet
  DMC_LOCK.forEach(k=>{const el=document.querySelector(`[data-k="${k}"]`);if(el){el.readOnly=on;el.classList.toggle('locked',on)}});
  $$('[data-k=affil]').forEach(el=>{el.disabled=on;el.closest('label')?.classList.toggle('locked',on)});
  if(on)n.innerHTML=`<b>ข้อมูลโรงเรียนจากฐานข้อมูล DMC 2569</b> ระบบกรอกชื่อ ที่ตั้ง สังกัด และต้นสังกัดให้แล้ว (แก้ไขไม่ได้) ตรวจสอบเบอร์โทรศัพท์และรหัสไปรษณีย์ แล้วกรอกส่วนที่เหลือ · <a href="start.html">ไม่ใช่โรงเรียนนี้? ค้นหาใหม่</a>`}
+let loadedCode='';
+async function applyLoaded(d,t){S=Object.assign(blank(),d);verifyTel=t;loadedCode=String(S.code||'');dirty=false;tried={};cur='s1';if(S.dmc)await loadDMC();renderForm();status('โหลดข้อมูลเดิมแล้ว','ok');$('#edit').open=false;
+ modal({type:'ok',title:'โหลดข้อมูลเดิมแล้ว',body:`<p><b>${esc(S.name||'')}</b><br>สถานะ: ${S.status==='submitted'?'ส่งแล้ว':'ฉบับร่าง'} · แก้ไขแล้วกดบันทึกหรือส่งใหม่ได้</p>`,auto:2600});$('#stage').scrollIntoView({behavior:'smooth'})}
+/* กันกรอกซ้ำ: ถ้ารหัสนี้มีข้อมูลในระบบแล้ว ให้ยืนยันเบอร์ผู้ประสานงานเพื่อโหลดข้อมูลเดิมมาแก้ไข */
+async function checkDup(code){if(verifyTel&&loadedCode===String(code))return false;let r;try{r=await api('checkCode',code)}catch(e){return false}if(!r||!r.exists)return false;dupNotice(code,r);return true}
+function dupNotice(code,r,err){const when=r.updatedAt?new Date(r.updatedAt).toLocaleString('th-TH',{dateStyle:'long',timeStyle:'short'}):'';const sub=r.status==='submitted';
+ modal({type:'warn',lock:true,title:'โรงเรียนนี้มีข้อมูลในระบบแล้ว',body:`<p><b>${esc(r.name||'')}</b> รหัส ${esc(code)}</p>
+ <div class="dupst"><span class="chip ${sub?'ok':'gold'}">${sub?'ส่งแบบสำรวจแล้ว':'บันทึกเป็นฉบับร่าง'}</span>${when?`<span class="muted small">${sub?'ส่ง':'บันทึก'}ล่าสุด ${when}</span>`:''}</div>
+ <p class="small" style="text-align:left">โรงเรียนหนึ่งส่งแบบสำรวจได้ 1 ฉบับ ถ้าต้องการ${sub?'แก้ไข':'กรอกต่อ'} กรุณายืนยันด้วย<b>เบอร์มือถือผู้ประสานงานคนที่ 1</b>${r.tel?` (ลงท้ายด้วย <b>${esc(r.tel.slice(-4))}</b>${r.coord?` · ${esc(r.coord)}`:''})`:''}</p>
+ <label class="f" style="text-align:left"><span>เบอร์มือถือผู้ประสานงานคนที่ 1</span><input type="tel" id="dupTel" inputmode="tel" autocomplete="off" placeholder="เช่น 0812345678"></label>
+ ${err?`<p class="small" style="color:var(--bad);text-align:left;margin:6px 0 0">${esc(err)}</p>`:''}
+ <p class="muted small" style="text-align:left;margin-top:10px">จำเบอร์ไม่ได้หรือผู้ประสานงานเปลี่ยน ติดต่อมูลนิธิฯ โทร 02 282 6734 ต่อ 1800–1801</p>`,
+  actions:[{label:sub?'โหลดข้อมูลเพื่อแก้ไข':'โหลดฉบับร่างมากรอกต่อ',cls:'pri',fn:()=>dupLoad(code,r)},{label:'ไม่ใช่โรงเรียนนี้ ค้นหาใหม่',fn:()=>{dirty=false;location.href='start.html'}}]});
+ setTimeout(()=>{const i=$('#dupTel');if(i){i.focus();i.addEventListener('keydown',e=>{if(e.key==='Enter')dupLoad(code,r)})}},80)}
+async function dupLoad(code,r){const t=($('#dupTel')?.value||'').trim();if(t.replace(/\D/g,'').length<9){dupNotice(code,r,'กรุณากรอกเบอร์มือถือให้ครบ');return}
+ modal({type:'loading',title:'กำลังโหลดข้อมูลเดิม…'});
+ try{const d=await api('getSurvey',code,t);if(!d){dupNotice(code,r,'เบอร์มือถือไม่ตรงกับที่บันทึกไว้ ลองอีกครั้ง');return}await applyLoaded(d,t)}
+ catch(e){dupNotice(code,r,e.message||String(e))}}
 async function codeLookup(code){if(!/^\d{10}$/.test(String(code||'')))return;await loadDMC();
  const r=inReplace(code);if(r){replaceNotice(r);return}
+ if(await checkDup(code))return;
  if(!S.dmc&&applyDMC(code)){renderForm();status('กรอกข้อมูลจาก DMC แล้ว','ok')}}
 function fill(root){root.querySelectorAll('[data-k]').forEach(el=>{const v=getP(S,el.dataset.k);if(el.type==='radio')el.checked=v===el.value;else if(el.type==='checkbox')el.checked=el.hasAttribute('data-multi')?(v||[]).includes(el.value):!!v;else el.value=v??''})}
 function onEdit(e){const el=e.target;if(e.type==='change'&&el.dataset&&el.dataset.mrow!=null){setSubj(+el.dataset.mrow,el.checked);fill($('#d-matrix'));syncRowAll();touch();return}
@@ -354,8 +373,7 @@ $('#lBtn').onclick=async()=>{const c=$('#lCode').value.trim(),t=$('#lTel').value
  if(!/^\d{10}$/.test(c)||t.replace(/\D/g,'').length<9){modal({type:'warn',title:'ข้อมูลไม่ครบ',body:'<p>กรอกรหัสโรงเรียน 10 หลัก และเบอร์มือถือผู้ประสานงานคนที่ 1</p>'});return}
  modal({type:'loading',title:'กำลังค้นหาข้อมูลเดิม…'});
  try{const d=await api('getSurvey',c,t);if(!d){modal({type:'err',title:'ไม่พบข้อมูล',body:'<p>ไม่พบแบบสำรวจของรหัสนี้ หรือเบอร์มือถือไม่ตรงกับที่บันทึกไว้</p>'});return}
-  S=Object.assign(blank(),d);verifyTel=t;dirty=false;tried={};cur='s1';if(S.dmc)await loadDMC();renderForm();status('โหลดข้อมูลเดิมแล้ว','ok');$('#edit').open=false;
-  modal({type:'ok',title:'โหลดข้อมูลเดิมแล้ว',body:`<p><b>${esc(S.name||'')}</b><br>สถานะ: ${S.status==='submitted'?'ส่งแล้ว':'ฉบับร่าง'} · แก้ไขแล้วกดบันทึกหรือส่งใหม่ได้</p>`,auto:2600});$('#stage').scrollIntoView({behavior:'smooth'})}
+  await applyLoaded(d,t)}
  catch(e){modal({type:'err',title:'ค้นหาไม่สำเร็จ',body:`<p>${esc(e.message||e)}</p>`})}};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
 

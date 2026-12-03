@@ -99,6 +99,10 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .rise{animation:rise .5s var(--ease) both}
 .skel{background:linear-gradient(90deg,#eef1f7 0,#f7f9fc 50%,#eef1f7 100%);background-size:200% 100%;animation:sh 1.2s infinite;border-radius:8px;color:transparent!important}
 @keyframes sh{to{background-position:-200% 0}}
-footer.foot{max-width:1240px;margin:auto;padding:28px max(4vw,16px) 120px;color:var(--mute);font-size:14px}
+footer.foot{max-width:1240px;margin:auto;padding:28px max(4vw,16px) 120px;color:var(--mute);font-size:14px;text-align:center;line-height:1.8}footer.foot b{color:var(--ink);font-weight:600}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding:10px 0;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+
+.dupst{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin:6px 0 10px}
+.dupbox{margin:10px 0 4px;padding:10px 14px;border-radius:10px;background:var(--gold-50);border-left:4px solid var(--gold);font-size:15px;text-align:left}.dupbox.ok{background:var(--ok-50);border-left-color:var(--ok)}
+.chip.gold{background:var(--gold);color:#3a2c00}.chip.ok{background:var(--ok-50);color:var(--ok)}

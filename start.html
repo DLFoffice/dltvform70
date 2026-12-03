@@ -73,7 +73,7 @@
     </section>
   </div>
 </main>
-<footer class="foot">มูลนิธิการศึกษาทางไกลผ่านดาวเทียม ในพระบรมราชูปถัมภ์ · โทร 02 282 6734 ต่อ 1800–1801, 095 784 6797</footer>
+<footer class="foot"><b>มูลนิธิการศึกษาทางไกลผ่านดาวเทียม ในพระบรมราชูปถัมภ์</b><br>สอบถามข้อมูลเพิ่มเติม: กลุ่มงานสารสนเทศ โทร 02 282 6734 ต่อ 1800–1801, 095 784 6797</footer>
 
 <script src="config.js"></script>
 <script src="common.js"></script>
@@ -104,7 +104,10 @@ function resP1(r){const u=replaceUrl(r.moe||r.smis);
 function resP2(code){const d=dmcGet(code);show(`<div class="res p2"><span class="ic">${ICO.form}</span><div><span class="chip">โครงการที่ 2</span>${d?`<h3>${esc(d.name)}</h3><p class="muted">อ.${esc(d.amphoe)} จ.${esc(d.province)} · ${esc(d.parent)} · รหัส ${esc(code)}</p>
  <p>โรงเรียนนี้<b>ไม่อยู่ในทะเบียนโรงเรียนที่เคยได้รับ TV</b> กรุณากรอก<b>แบบสำรวจเพื่อการจัดสรรอุปกรณ์</b> ระบบจะกรอกข้อมูลพื้นฐานจากฐานข้อมูล DMC ให้</p>`:`<h3>ไม่อยู่ในทะเบียนโรงเรียนที่เคยได้รับ TV</h3>
  <p>รหัส ${esc(code)} ไม่พบในทะเบียนโครงการ TV ทดแทน และไม่พบในฐานข้อมูล DMC (สพฐ./สช.) กรุณากรอก<b>แบบสำรวจเพื่อการจัดสรรอุปกรณ์</b> โดยกรอกข้อมูลโรงเรียนเอง</p>`}
- <div class="acts"><span class="cd" id="cd"></span><button type="button" class="btn sm ghost" data-stop>รหัสไม่ถูกต้อง</button></div></div></div>`);autoGo(surveyUrl(code),'แบบสำรวจเพื่อการจัดสรรอุปกรณ์')}
+ <div id="dupInfo"></div><div class="acts"><span class="cd" id="cd"></span><button type="button" class="btn sm ghost" data-stop>รหัสไม่ถูกต้อง</button></div></div></div>`);
+ api('checkCode',code).then(r=>{const el=$('#dupInfo');if(!el||!r||!r.exists)return;const sub=r.status==='submitted',when=r.updatedAt?new Date(r.updatedAt).toLocaleString('th-TH',{dateStyle:'long',timeStyle:'short'}):'';
+  el.innerHTML=`<div class="dupbox ${sub?'ok':''}"><b>${sub?'โรงเรียนนี้ส่งแบบสำรวจแล้ว':'โรงเรียนนี้มีฉบับร่างในระบบแล้ว'}</b>${when?` · ${sub?'ส่ง':'บันทึก'}ล่าสุด ${when}`:''}<br><span class="small">${sub?'ถ้าต้องการแก้ไข':'กรอกต่อได้'} โดยยืนยันเบอร์มือถือผู้ประสานงานคนที่ 1${r.tel?` (ลงท้าย ${esc(r.tel.slice(-4))})`:''} ในหน้าถัดไป</span></div>`}).catch(()=>{});
+ autoGo(surveyUrl(code),'แบบสำรวจเพื่อการจัดสรรอุปกรณ์')}
 function resNone(msg){show(`<div class="res p0"><span class="ic">${ICO.q}</span><div><h3>ไม่พบในทะเบียน</h3><p>${msg}</p>
  </div></div>`)}
 async function check(){await ready;const v=$('#q').value.trim(),d=v.replace(/\D/g,'');
