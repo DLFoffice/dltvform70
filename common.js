@@ -73,7 +73,30 @@ function rcvIndex() {
   (window.DLTV_RECEIVED || []).forEach(r => { const o = { moe: r[0], smis: r[1], name: r[2], amphoe: r[3], province: r[4], years: r[5], closed: !!r[6] }; if (r[0]) _RCV.set(r[0], o); if (r[1] && !_RCV.has(r[1])) _RCV.set(r[1], o); });
   return _RCV;
 }
-function inReplace(code) { code = String(code || '').replace(/\D/g, ''); return code ? rcvIndex().get(code) || null : null; }
+function inReplace(code) {
+  code = String(code || '').replace(/\D/g, ''); if (!code) return null;
+  const r = rcvIndex().get(code); if (r) return r;
+  const d = dmcGet(code);   // ฐาน DMC ระบุ "เป้าหมายมูลนิธิฯ ปี" = เคยได้รับ TV
+  return d && d.target ? { moe: d.code, smis: '', name: d.name, amphoe: d.amphoe, province: d.province, years: d.target, closed: false } : null;
+}
+/* ฐานข้อมูลโรงเรียน DMC 2569 (dmc.js) โหลดเมื่อต้องใช้ */
+let _DMC = null, _DMCp = null;
+function loadDMC() {
+  if (!_DMCp) _DMCp = new Promise(res => {
+    if (window.DLTV_DMC) return res();
+    const s = document.createElement('script'); s.src = 'dmc.js'; s.onload = () => res(); s.onerror = () => res(); document.head.append(s);
+  }).then(dmcIndex);
+  return _DMCp;
+}
+function dmcIndex() {
+  if (_DMC) return _DMC;
+  const D = window.DLTV_DMC; if (!D) return new Map();
+  _DMC = new Map();
+  D.R.forEach(r => { const a = D.A[r[3]] || ['', ''];
+    _DMC.set(r[0], { code: r[0], name: r[1], tambon: r[2], amphoe: a[0], province: a[1], parent: D.P[r[4]] || '', affil: r[5] ? 'private' : 'obec', zip: r[6], phone: r[7], target: r[8] }); });
+  return _DMC;
+}
+function dmcGet(code) { return _DMC ? _DMC.get(String(code || '')) || null : null; }
 function replaceUrl(code) { const u = CFG.REPLACE_URL || ''; if (!u) return ''; return u + (u.includes('?') ? '&' : '?') + 'school=' + encodeURIComponent(code || ''); }
 function surveyUrl(code) { return 'index.html' + (code ? '?code=' + encodeURIComponent(code) : ''); }
 

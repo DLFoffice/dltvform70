@@ -52,6 +52,7 @@ const head=(id)=>{const i=STEPS.findIndex(s=>s[0]===id),s=STEPS[i];return`<heade
 function sectionsHTML(){
  return`
  <section class="step card" data-step="s1">${head('s1')}
+  <div class="panel small hide" id="dmcNote"></div>
   <div class="grid">${inp('code','รหัสโรงเรียน (10 หลัก)',{req:1,ph:'เช่น 1010720001',im:'numeric'})}${inp('name','ชื่อโรงเรียน',{req:1})}${inp('tambon','ตำบล')}${inp('amphoe','อำเภอ')}${inp('province','จังหวัด',{req:1})}${inp('zip','รหัสไปรษณีย์',{im:'numeric'})}${inp('phone','โทรศัพท์โรงเรียน',{t:'tel'})}
   <div class="f wide"><span>พิกัดที่ตั้งโรงเรียน</span><div class="gps"><input type="text" inputmode="decimal" data-k="lat" placeholder="ละติจูด" aria-label="ละติจูด"><input type="text" inputmode="decimal" data-k="lng" placeholder="ลองจิจูด" aria-label="ลองจิจูด"><button type="button" class="btn pri" id="gpsBtn">${PIN}ใช้ตำแหน่งปัจจุบัน</button></div><span class="muted small" id="gpsInfo">กดปุ่มขณะอยู่ที่โรงเรียน ระบบจะใส่พิกัดให้อัตโนมัติ</span></div></div>
   ${rad('affil','สังกัด',[['obec','สพฐ.'],['bpp','ตชด.'],['lao','อปท.'],['private','สช.'],['onie','สกร.'],['other','อื่น ๆ']],1)}
@@ -177,14 +178,26 @@ function renderBlds(){const el=$('#d-buildings');if(!el)return;const nb=Math.max
 function renderGradeViews(){renderMatrix();renderGrades();renderRooms();renderBlds()}
 /* ---------- render & bind ---------- */
 function renderForm(){
- $('#sv').innerHTML=sectionsHTML();Object.keys(DYN).forEach(renderDyn);syncRooms();renderGradeViews();fill($('#sv'));
+ $('#sv').innerHTML=sectionsHTML();Object.keys(DYN).forEach(renderDyn);syncRooms();renderGradeViews();fill($('#sv'));lockDMC();
  $$('.step').forEach(s=>s.classList.toggle('on',s.dataset.step===cur));refresh();renderRail()}
+/* ข้อมูลพื้นฐานจากฐาน DMC 2569: กรอกให้อัตโนมัติและล็อกช่องที่เป็นข้อมูลทางการ */
+const DMC_LOCK=['code','name','tambon','amphoe','province','parent'];
+function applyDMC(code){const d=dmcGet(code);if(!d)return false;
+ Object.assign(S,{code:d.code,name:d.name,tambon:d.tambon,amphoe:d.amphoe,province:d.province,parent:d.parent,affil:d.affil,dmc:'DMC 2569'});
+ if(!S.zip)S.zip=d.zip;if(!S.phone)S.phone=d.phone;dirty=true;return true}
+function lockDMC(){const n=$('#dmcNote');if(!n)return;const on=!!S.dmc&&!!dmcGet(S.code);n.classList.toggle('hide',!on);
+ DMC_LOCK.forEach(k=>{const el=document.querySelector(`[data-k="${k}"]`);if(el){el.readOnly=on;el.classList.toggle('locked',on)}});
+ $$('[data-k=affil]').forEach(el=>{el.disabled=on;el.closest('label')?.classList.toggle('locked',on)});
+ if(on)n.innerHTML=`<b>ข้อมูลโรงเรียนจากฐานข้อมูล DMC 2569</b> ระบบกรอกชื่อ ที่ตั้ง สังกัด และต้นสังกัดให้แล้ว (แก้ไขไม่ได้) ตรวจสอบเบอร์โทรศัพท์และรหัสไปรษณีย์ แล้วกรอกส่วนที่เหลือ · <a href="start.html">ไม่ใช่โรงเรียนนี้? ค้นหาใหม่</a>`}
+async function codeLookup(code){if(!/^\d{10}$/.test(String(code||'')))return;await loadDMC();
+ const r=inReplace(code);if(r){replaceNotice(r);return}
+ if(!S.dmc&&applyDMC(code)){renderForm();status('กรอกข้อมูลจาก DMC แล้ว','ok')}}
 function fill(root){root.querySelectorAll('[data-k]').forEach(el=>{const v=getP(S,el.dataset.k);if(el.type==='radio')el.checked=v===el.value;else if(el.type==='checkbox')el.checked=el.hasAttribute('data-multi')?(v||[]).includes(el.value):!!v;else el.value=v??''})}
 function onEdit(e){const el=e.target;if(e.type==='change'&&el.dataset&&el.dataset.mrow!=null){setSubj(+el.dataset.mrow,el.checked);fill($('#d-matrix'));syncRowAll();touch();return}
  const k=el.dataset&&el.dataset.k;if(!k)return;if(e.type==='input'&&(el.type==='radio'||el.type==='checkbox'||el.tagName==='SELECT'))return;
  if(el.type==='radio')setP(S,k,el.value);else if(el.type==='checkbox'){if(el.hasAttribute('data-multi')){const a=new Set(getP(S,k)||[]);el.checked?a.add(el.value):a.delete(el.value);setP(S,k,[...a])}else if(el.dataset.v)setP(S,k,el.checked?el.dataset.v:'');else setP(S,k,el.checked)}
  else if(el.type==='number')setP(S,k,el.value===''?'':Number(el.value));else if(el.hasAttribute('data-int'))setP(S,k,Number(el.value));else setP(S,k,el.value);
- if(k==='code'&&e.type==='change'){const r=inReplace(S.code);if(r)replaceNotice(r)}
+ if(k==='code'&&e.type==='change'){const r=inReplace(S.code);if(r)replaceNotice(r);else codeLookup(S.code)}
  if(/^grades\.\d+\.open$/.test(k)){syncRooms();renderGradeViews()}
  if(/^rooms\.\d+\.(bld|g)$/.test(k)&&e.type==='change'){syncRooms();renderRooms();renderBlds()}
  if(/^subj\./.test(k))syncRowAll();
@@ -341,7 +354,7 @@ $('#lBtn').onclick=async()=>{const c=$('#lCode').value.trim(),t=$('#lTel').value
  if(!/^\d{10}$/.test(c)||t.replace(/\D/g,'').length<9){modal({type:'warn',title:'ข้อมูลไม่ครบ',body:'<p>กรอกรหัสโรงเรียน 10 หลัก และเบอร์มือถือผู้ประสานงานคนที่ 1</p>'});return}
  modal({type:'loading',title:'กำลังค้นหาข้อมูลเดิม…'});
  try{const d=await api('getSurvey',c,t);if(!d){modal({type:'err',title:'ไม่พบข้อมูล',body:'<p>ไม่พบแบบสำรวจของรหัสนี้ หรือเบอร์มือถือไม่ตรงกับที่บันทึกไว้</p>'});return}
-  S=Object.assign(blank(),d);verifyTel=t;dirty=false;tried={};cur='s1';renderForm();status('โหลดข้อมูลเดิมแล้ว','ok');$('#edit').open=false;
+  S=Object.assign(blank(),d);verifyTel=t;dirty=false;tried={};cur='s1';if(S.dmc)await loadDMC();renderForm();status('โหลดข้อมูลเดิมแล้ว','ok');$('#edit').open=false;
   modal({type:'ok',title:'โหลดข้อมูลเดิมแล้ว',body:`<p><b>${esc(S.name||'')}</b><br>สถานะ: ${S.status==='submitted'?'ส่งแล้ว':'ฉบับร่าง'} · แก้ไขแล้วกดบันทึกหรือส่งใหม่ได้</p>`,auto:2600});$('#stage').scrollIntoView({behavior:'smooth'})}
  catch(e){modal({type:'err',title:'ค้นหาไม่สำเร็จ',body:`<p>${esc(e.message||e)}</p>`})}};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
@@ -349,7 +362,7 @@ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.return
 /* ---------- boot ---------- */
 mountLogos();$('#heroArt').innerHTML=WAVES;
 {const rl=$('#replaceLink');if(rl){if(CFG.REPLACE_URL)rl.href=CFG.REPLACE_URL;else rl.removeAttribute('href')}}
-{const qc=new URLSearchParams(location.search).get('code');if(qc&&/^\d{10}$/.test(qc)&&!S.code){S.code=qc;const r=inReplace(qc);if(r)setTimeout(()=>replaceNotice(r),300)}}
+{const qc=new URLSearchParams(location.search).get('code');if(qc&&/^\d{10}$/.test(qc)&&!S.code){S.code=qc;const r=inReplace(qc);if(r)setTimeout(()=>replaceNotice(r),300);else codeLookup(qc)}}
 renderForm();
 api('getConfig').then(c=>{cfg=Object.assign(JSON.parse(JSON.stringify(DEF)),c);renderForm();
  if(c.deadline){const d=new Date(c.deadline+'T00:00:00');$('#deadline').textContent='ปิดรับ '+d.toLocaleDateString('th-TH',{dateStyle:'long'});$('#deadline').classList.remove('hide');if(Date.now()>d.getTime()+86400000){$('#closed').classList.remove('hide')}}})

@@ -49,7 +49,7 @@
 <main class="wrapS">
   <section class="card check">
     <h2>ตรวจสอบโครงการของโรงเรียน</h2>
-    <p class="muted">กรอกรหัสกระทรวง 10 หลัก รหัส SMIS 8 หลัก หรือพิมพ์ชื่อโรงเรียน</p>
+    <p class="muted">กรอกรหัสกระทรวง 10 หลัก รหัส SMIS 8 หลัก หรือพิมพ์ชื่อโรงเรียน <span class="small" id="dbSt">· กำลังโหลดฐานข้อมูลโรงเรียน…</span></p>
     <form class="qrow" id="qf" autocomplete="off">
       <input type="text" id="q" placeholder="เช่น 1011570005 หรือ วัดบางด้วน" aria-label="รหัสหรือชื่อโรงเรียน">
       <button class="btn pri" type="submit">ตรวจสอบ</button>
@@ -84,8 +84,13 @@ const ICO={tv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
  form:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M8 12h8M8 16h5"/></svg>',
  q:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>'};
 mountLogos();$('#heroArt').innerHTML=WAVES;
-const ALL=(window.DLTV_RECEIVED||[]).map(r=>({moe:r[0],smis:r[1],name:r[2],amphoe:r[3],province:r[4],years:r[5],closed:!!r[6],q:(r[2]+' '+r[3]+' '+r[4]+' '+r[0]+' '+r[1]).toLowerCase()}));
-$('#nReg').textContent=fmt(ALL.length);
+const REG=(window.DLTV_RECEIVED||[]).map(r=>({rep:true,moe:r[0],smis:r[1],name:r[2],amphoe:r[3],province:r[4],years:r[5],closed:!!r[6],q:(r[2]+' '+r[3]+' '+r[4]+' '+r[0]+' '+r[1]).toLowerCase()}));
+let ALL=REG.slice();
+$('#nReg').textContent=fmt(REG.length);
+/* รวมฐาน DMC 2569: โรงเรียนในทะเบียน TV ทดแทนใช้ข้อมูลทะเบียน ที่เหลือใช้ข้อมูล DMC */
+const ready=loadDMC().then(M=>{const seen=new Set(REG.map(r=>r.moe));const add=[];
+ M.forEach(d=>{if(seen.has(d.code))return;const rep=!!d.target;add.push({rep,dmc:d,moe:d.code,smis:'',name:d.name,amphoe:d.amphoe,province:d.province,parent:d.parent,years:d.target,closed:false,q:(d.name+' '+d.amphoe+' '+d.province+' '+d.code).toLowerCase()})});
+ ALL=REG.concat(add);$('#dbSt').textContent=M.size?`· ฐานข้อมูล DMC 2569 จำนวน ${fmt(M.size)} โรงเรียน`:'';});
 let goT=null;
 function show(html){clearInterval(goT);$('#res').innerHTML=html;$('#sugg').classList.add('hide')}
 /* พาไปยังระบบอัตโนมัติ นับถอยหลัง 3 วินาที */
@@ -96,25 +101,27 @@ function resP1(r){const u=replaceUrl(r.moe||r.smis);
  <p>โรงเรียนนี้<b>เคยได้รับ TV จากมูลนิธิ</b> (เป้าหมายปี ${esc(String(r.years).replace(/,/g,', '))}) กรุณายื่นคำขอที่ <b>โครงการจัดหา TV ทดแทน</b></p>
  ${r.closed?'<p class="small" style="color:var(--warn)">ทะเบียนระบุสถานะเลิกสถานศึกษา/โอน หากไม่ถูกต้องกรุณาติดต่อเจ้าหน้าที่มูลนิธิ</p>':''}
  <div class="acts">${u?`<span class="cd" id="cd"></span><button type="button" class="btn sm ghost" data-stop>ไม่ใช่โรงเรียนนี้</button>`:'<span class="muted small">ยังไม่ได้ตั้งลิงก์ระบบ TV ทดแทน (REPLACE_URL ใน config.js)</span>'}</div></div></div>`);autoGo(u,'ระบบโครงการจัดหา TV ทดแทน')}
-function resP2(code){show(`<div class="res p2"><span class="ic">${ICO.form}</span><div><span class="chip">โครงการที่ 2</span><h3>ไม่อยู่ในทะเบียนโรงเรียนที่เคยได้รับ TV</h3>
- <p>รหัส ${esc(code)} ไม่พบในทะเบียนโครงการ TV ทดแทน กรุณากรอก<b>แบบสำรวจเพื่อการจัดสรรอุปกรณ์</b></p>
+function resP2(code){const d=dmcGet(code);show(`<div class="res p2"><span class="ic">${ICO.form}</span><div><span class="chip">โครงการที่ 2</span>${d?`<h3>${esc(d.name)}</h3><p class="muted">อ.${esc(d.amphoe)} จ.${esc(d.province)} · ${esc(d.parent)} · รหัส ${esc(code)}</p>
+ <p>โรงเรียนนี้<b>ไม่อยู่ในทะเบียนโรงเรียนที่เคยได้รับ TV</b> กรุณากรอก<b>แบบสำรวจเพื่อการจัดสรรอุปกรณ์</b> ระบบจะกรอกข้อมูลพื้นฐานจากฐานข้อมูล DMC ให้</p>`:`<h3>ไม่อยู่ในทะเบียนโรงเรียนที่เคยได้รับ TV</h3>
+ <p>รหัส ${esc(code)} ไม่พบในทะเบียนโครงการ TV ทดแทน และไม่พบในฐานข้อมูล DMC (สพฐ./สช.) กรุณากรอก<b>แบบสำรวจเพื่อการจัดสรรอุปกรณ์</b> โดยกรอกข้อมูลโรงเรียนเอง</p>`}
  <div class="acts"><span class="cd" id="cd"></span><button type="button" class="btn sm ghost" data-stop>รหัสไม่ถูกต้อง</button></div></div></div>`);autoGo(surveyUrl(code),'แบบสำรวจเพื่อการจัดสรรอุปกรณ์')}
 function resNone(msg){show(`<div class="res p0"><span class="ic">${ICO.q}</span><div><h3>ไม่พบในทะเบียน</h3><p>${msg}</p>
  </div></div>`)}
-function check(){const v=$('#q').value.trim(),d=v.replace(/\D/g,'');
+async function check(){await ready;const v=$('#q').value.trim(),d=v.replace(/\D/g,'');
  if(!v){$('#q').focus();return}
  if(/^\d+$/.test(v.replace(/[\s-]/g,''))){
   if(d.length!==10&&d.length!==8){resNone('รหัสต้องเป็นรหัสกระทรวง 10 หลัก หรือรหัส SMIS 8 หลัก');return}
   const r=inReplace(d);if(r){resP1(r);return}
   if(d.length===10)resP2(d);else resNone(`ไม่พบรหัส SMIS ${esc(d)} ในทะเบียนโรงเรียนที่เคยได้รับ TV ถ้ายังไม่เคยได้รับ ให้กรอกแบบสำรวจด้วย<b>รหัสกระทรวง 10 หลัก</b>`);return}
- const L=search(v);if(L.length===1){resP1(L[0]);return}
+ const L=search(v);if(L.length===1){pick(L[0]);return}
  if(L.length){renderSugg(L);return}
- resNone(`ไม่พบชื่อ "${esc(v)}" ในทะเบียนโรงเรียนที่เคยได้รับ TV ถ้าโรงเรียนยังไม่เคยได้รับ ให้กรอกแบบสำรวจ หรือลองค้นหาด้วยรหัสกระทรวง 10 หลักอีกครั้ง`)}
-function search(v){const t=v.toLowerCase().split(/\s+/).filter(Boolean);return ALL.filter(s=>t.every(x=>s.q.includes(x))).slice(0,30)}
+ resNone(`ไม่พบชื่อ "${esc(v)}" ลองพิมพ์ชื่อให้สั้นลง หรือค้นหาด้วยรหัสกระทรวง 10 หลัก`)}
+function pick(s){if(s.rep)resP1(inReplace(s.moe)||s);else resP2(s.moe)}
+function search(v){const t=v.toLowerCase().split(/\s+/).filter(Boolean),n=t[0]||'',rk=s=>{const m=s.name.toLowerCase();return m===n?0:m.startsWith(n)?1:2};return ALL.filter(s=>t.every(x=>s.q.includes(x))).sort((a,b)=>rk(a)-rk(b)).slice(0,30)}
 let LAST=[];
-function renderSugg(L){LAST=L;const u=$('#sugg');u.innerHTML=L.map((s,i)=>`<li><button type="button" data-i="${i}" role="option">${esc(s.name)}<small>อ.${esc(s.amphoe)} จ.${esc(s.province)} · ${esc(s.moe||s.smis)}</small></button></li>`).join('');u.classList.remove('hide')}
+function renderSugg(L){LAST=L;const u=$('#sugg');u.innerHTML=L.map((s,i)=>`<li><button type="button" data-i="${i}" role="option">${esc(s.name)}<small>อ.${esc(s.amphoe)} จ.${esc(s.province)} · ${esc(s.moe||s.smis)}${s.rep?' · เคยได้รับ TV':''}</small></button></li>`).join('');u.classList.remove('hide')}
 $('#q').addEventListener('input',()=>{const v=$('#q').value.trim();if(v.length<2||/^\d+$/.test(v)){$('#sugg').classList.add('hide');return}const L=search(v);if(L.length)renderSugg(L);else $('#sugg').classList.add('hide')});
-$('#sugg').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){const s=LAST[+b.dataset.i];$('#q').value=s.name;resP1(s)}});
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b){const s=LAST[+b.dataset.i];$('#q').value=s.name;pick(s)}});
 $('#qf').addEventListener('submit',e=>{e.preventDefault();check()});
 const pre=new URLSearchParams(location.search).get('code');if(pre){$('#q').value=pre;check()}
 }
