@@ -248,7 +248,7 @@ function refresh(){
  // ring
  const pct=t.sA?t.p:0,C=2*Math.PI*52;$('#ringFg').style.strokeDashoffset=String(C*(1-pct/100));
  $('#ringV').textContent=t.sA?fmt(pct,pct===100?0:1):'–';
- $('#ringG').textContent=S.use==='c'?'ไม่ใช้ DLTV':!t.sA?'ยังไม่ได้กรอกขั้นที่ 4':r.group?`กลุ่ม ${r.group}`:`ต่ำกว่า ${cfg.bands[4]}%`;
+ $('#ringG').textContent=S.use==='c'?'ไม่ใช้ DLTV':!t.sA?'ยังไม่ได้กรอกขั้นที่ 4':GRP[r.group]||'';
  $('#ringG').className='chip '+(r.group===1?'gold':r.group?'':'warn');
  $('#gapList').innerHTML=EQ.map(([k,l,u])=>`<li><span>${l}</span><b>${fmt(r.gap[k])}</b></li>`).join('');
  $('#mPct').textContent=t.sA?fmt(pct,1)+'%':'–';
@@ -274,7 +274,7 @@ function issues(){const m=[];const q=(c,sec,t,k)=>{if(!c)m.push({sec,t,k})};
 function markInvalid(list){$$('.invalid').forEach(e=>e.classList.remove('invalid'));list.filter(x=>tried[x.sec]).forEach(x=>{if(x.k.startsWith('f:')){document.querySelector(`[data-f="${x.k.slice(2)}"]`)?.classList.add('invalid');return}const el=document.querySelector(`[data-k="${x.k}"]`);if(!el)return;if(el.type==='radio'){el.closest('fieldset')?.classList.add('invalid')}else el.classList.add('invalid')})}
 function renderReview(){const m=issues(),box=$('#review'),vs=visible();const by={};m.forEach(x=>(by[x.sec]=by[x.sec]||[]).push(x));
  const t=totals(),r=evalSchool(S,cfg);
- box.innerHTML=`<div class="sum"><div><span class="muted small">โรงเรียน</span><b>${esc(S.name||'–')}</b><span class="muted small">${esc(S.code||'')}</span></div><div><span class="muted small">% การใช้ DLTV</span><b>${S.use==='c'?'–':t.sA?fmt(t.p,2)+'%':'–'}</b><span class="muted small">${r.group?'กลุ่ม '+r.group:''}</span></div><div><span class="muted small">ห้องเรียน</span><b>${fmt(r.rooms)}</b><span class="muted small">ห้อง</span></div></div>
+ box.innerHTML=`<div class="sum"><div><span class="muted small">โรงเรียน</span><b>${esc(S.name||'–')}</b><span class="muted small">${esc(S.code||'')}</span></div><div><span class="muted small">% การใช้ DLTV</span><b>${S.use==='c'?'–':t.sA?fmt(t.p,2)+'%':'–'}</b><span class="muted small">${r.group?GRP[r.group]:''}</span></div><div><span class="muted small">ห้องเรียน</span><b>${fmt(r.rooms)}</b><span class="muted small">ห้อง</span></div></div>
  ${m.length?`<div class="panel warn"><b>ยังขาดข้อมูล ${m.length} รายการ</b>${vs.filter(s=>by[s]).map(s=>{const st=STEPS.find(x=>x[0]===s);return`<div class="rv"><button type="button" class="btn sm" data-go="${s}">ขั้นที่ ${STEPS.indexOf(st)+1} ${st[1]}</button><ul>${by[s].map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul></div>`}).join('')}</div>`:`<div class="panel ok"><b>ข้อมูลครบถ้วน</b> ตรวจทานแล้วกด "ส่งแบบสำรวจ" ได้เลย</div>`}`}
 $('#sv').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g)go(g.dataset.go)});
 
