@@ -76,3 +76,16 @@ function rcvIndex() {
 function inReplace(code) { code = String(code || '').replace(/\D/g, ''); return code ? rcvIndex().get(code) || null : null; }
 function replaceUrl(code) { const u = CFG.REPLACE_URL || ''; if (!u) return ''; return u + (u.includes('?') ? '&' : '?') + 'school=' + encodeURIComponent(code || ''); }
 function surveyUrl(code) { return 'index.html' + (code ? '?code=' + encodeURIComponent(code) : ''); }
+
+/* ดาวน์โหลดไฟล์ PDF ที่ได้จากเซิร์ฟเวอร์ (base64) */
+function dlBase64(b64, name) {
+  try {
+    const bin = atob(b64), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([u], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = name || 'document.pdf';
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return true;
+  } catch (e) { return false; }
+}

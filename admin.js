@@ -99,7 +99,7 @@ function confirmDelete(codes){const list=codes.map(c=>D.rows.find(r=>r.code===c)
 function detail(code){const r=D.rows.find(x=>String(x.code)===code);if(!r)return;const w=D.cfg.w;
  const d=document.createElement('div');d.className='drawer';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');
  const link=(u,t)=>u&&/^https:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:'';
- d.innerHTML=`<div class="pane"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h2>${esc(r.name||'(ไม่มีชื่อ)')}</h2><p class="muted small">${esc(r.code)} · ${esc([r.amphoe,r.province].filter(Boolean).join(', '))} · ${esc(AF[r.affil]||'')}${r.parent?' · '+esc(r.parent):''}</p></div><div style="display:flex;gap:6px"><button class="btn sm danger-o" type="button" data-del>ลบ</button><button class="btn sm" type="button" data-x>ปิด</button></div></div>
+ d.innerHTML=`<div class="pane"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><h2>${esc(r.name||'(ไม่มีชื่อ)')}</h2><p class="muted small">${esc(r.code)} · ${esc([r.amphoe,r.province].filter(Boolean).join(', '))} · ${esc(AF[r.affil]||'')}${r.parent?' · '+esc(r.parent):''}</p></div><div style="display:flex;gap:6px">${r.status==='submitted'?'<button class="btn sm" type="button" data-pdf>หลักฐาน PDF</button>':''}<button class="btn sm danger-o" type="button" data-del>ลบ</button><button class="btn sm" type="button" data-x>ปิด</button></div></div>
  <div class="chips">${r.status==='submitted'?'<span class="chip ok">ส่งแล้ว</span>':'<span class="chip">ฉบับร่าง</span>'}<span class="chip">${esc(USE[r.use]||'–')}</span>${r.group?`<span class="chip ${r.group===1?'gold':''}">กลุ่ม ${r.group}</span>`:''}${r.rank?`<span class="chip">ลำดับ ${fmt(r.rank)}</span>`:''}</div>
  <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><span>% การใช้</span><b>${fmt(r.pct,2)}</b></div><div class="kpi gold"><span>คะแนนความจำเป็น</span><b>${fmt(r.score,1)}</b></div><div class="kpi ok"><span>ห้องเรียน</span><b>${fmt(r.rooms)}</b></div></div>
  <h3>คะแนนความจำเป็น</h3><div class="parts">${PARTS.map(([k,l])=>`<div class="hb"><span>${l}</span><div class="t"><i data-w="${w[k]?r.parts[k]/w[k]*100:0}"></i></div><span class="v">${fmt(r.parts[k],1)}/${w[k]}</span></div>`).join('')}</div>
@@ -107,7 +107,7 @@ function detail(code){const r=D.rows.find(x=>String(x.code)===code);if(!r)return
  ${r.why.length||r.flags.length?`<div class="panel warn">${r.why.map(x=>`<div>• ${esc(x)}</div>`).join('')}${r.flags.map(x=>`<div>⚑ ${esc(x)}</div>`).join('')}</div>`:''}
  <p class="small">${[SIZE[r.size],STYPE[r.stype],r.special&&r.special!=='no'?SPEC[r.special]:'',r.merge&&r.merge!=='none'?MERGE[r.merge]:'',royalTxt(r)?'โครงการพระราชดำริ/พระอุปถัมภ์: '+royalTxt(r):''].filter(Boolean).map(x=>`<span class="chip">${esc(x)}</span>`).join(' ')}</p><p class="small">นักเรียน ${fmt(r.students)} คน · ผู้ประสานงาน: ${esc(r.coord||'–')} ${r.tel?'· โทร '+esc(r.tel):''}<br>ครู ${esc(r.teachers??'–')} คน · เปิดสอน ${fmt(r.open)} ชั้น · ใช้ DLTV ${esc(r.years??'–')} ปี · นักเรียนในห้องที่ขาดอุปกรณ์ ${fmt(r.affected)} คน<br>${[link(r.timetableLink,'ตารางสอน'),link(r.evidence,'รูปหลักฐาน')].filter(Boolean).join(' · ')}</p></div>`;
  const close=()=>{d.remove();document.removeEventListener('keydown',esc_)},esc_=e=>{if(e.key==='Escape')close()};
- d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))close();if(e.target.closest('[data-del]'))confirmDelete([r.code])});document.addEventListener('keydown',esc_);document.body.append(d);grow(d);d.querySelector('[data-x]').focus()}
+ d.addEventListener('click',e=>{if(e.target===d||e.target.closest('[data-x]'))close();if(e.target.closest('[data-del]'))confirmDelete([r.code]);const pb=e.target.closest('[data-pdf]');if(pb)getReceipt(r.code,pb)});document.addEventListener('keydown',esc_);document.body.append(d);grow(d);d.querySelector('[data-x]').focus()}
 
 /* ---------- exports ---------- */
 function loadLib(src){return new Promise((res,rej)=>{if(window.XLSX)return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('โหลดไลบรารีสำหรับส่งออกไม่ได้ ตรวจสอบอินเทอร์เน็ต'));document.head.append(s)})}
@@ -182,4 +182,9 @@ $('#pdf').onclick=async()=>{if(!D)return;const b=$('#pdf');btnBusy(b,true,'ก�
 
 /* ---------- boot ---------- */
 if(token)enter();else $('#pw').focus();
+/* เอกสารหลักฐานการส่งของโรงเรียน (PDF จาก Google Drive) */
+async function getReceipt(code,b){btnBusy(b,true,'กำลังเตรียม');
+ try{const d=await api('adminReceipt',token,code);dlBase64(d.pdf,d.pdfName);toast('ดาวน์โหลดเอกสารหลักฐานแล้ว')}
+ catch(e){if(e.auth){leave();return}toast(e.message||String(e),'bad')}
+ finally{btnBusy(b,false)}}
 }

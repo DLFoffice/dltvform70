@@ -38,7 +38,7 @@ const chk=(k,l,arr,req)=>`<fieldset class="f wide" data-f="${k}"><legend>${l}${r
 const sel=(k,arr)=>`<select data-k="${k}">${opt(arr,'—')}</select>`;
 const selF=(k,l,arr,req,noBlank)=>`<label class="f"><span>${l}${req?' <b class="req">*</b>':''}</span><select data-k="${k}">${noBlank?arr.map(([v,t])=>`<option value="${v}">${t}</option>`).join(''):opt(arr)}</select></label>`;
 const DYN={
- circuits:[['type','ประเภทอินเทอร์เน็ต',NETT],['isp','ผู้ให้บริการ'],['down','Download (Mbps)','n'],['up','Upload (Mbps)','n']],
+ circuits:[['type','ประเภทอินเทอร์เน็ต',NETT],['down','Download (Mbps)','n'],['up','Upload (Mbps)','n']],
  pcs:[['type','ประเภท',[['nb','โน้ตบุ๊ก'],['pc','เดสก์ท็อป'],['tab','แท็บเล็ต']]],['owner','เจ้าของ',[['school','โรงเรียน'],['teacher','ครู']]],['year','ปีที่ได้มา (พ.ศ.)','n'],['cond','สภาพ',PCC],['use','ใช้ทำอะไรกับ DLTV (เลือกได้หลายข้อ)',PCUSE,'m']],
  history:[['year','ปี (พ.ศ.)','n'],['org','หน่วยงานที่ให้'],['item','อุปกรณ์'],['qty','จำนวน','n']]};
 const DYNL={circuits:'วงจรที่',rooms:'ห้องที่',buildings:'อาคารที่',pcs:'เครื่องที่',history:'รายการที่'};
@@ -90,7 +90,6 @@ function sectionsHTML(){
   ${chk('elecSrc','แหล่งไฟฟ้า',[['pea','การไฟฟ้าส่วนภูมิภาค'],['solar','โซลาร์เซลล์'],['gen','เครื่องปั่นไฟ'],['other','อื่น ๆ']])}
   <div class="grid">${inp('solarKw','โซลาร์เซลล์ (กิโลวัตต์)',{t:'number'})}${inp('genKw','เครื่องปั่นไฟ (กิโลวัตต์)',{t:'number'})}</div>
   ${rad('elecStable','ความเสถียร',[['stable','เสถียร'],['unstable','ไม่เสถียร (ไฟตก/ดับเกินร้อยละ 20 ของเวลาเรียน)']])}
-  ${chk('protect','ระบบป้องกัน',[['ground','สายดิน'],['lightning','ระบบป้องกันฟ้าผ่า']])}
   <h3 class="sub">3.3 อินเทอร์เน็ต</h3>
   ${rad('net','อินเทอร์เน็ต',[['none','ไม่มี'],['yes','มี']],1)}
   <div id="netBox"><div id="d-circuits"></div>
@@ -232,7 +231,7 @@ function refresh(){
  const r=evalSchool(S,cfg);EQ.forEach(([k])=>{const el=$('#gap-'+k);if(el)el.textContent=fmt(r.gap[k])});
  $('#useB')?.classList.toggle('hide',S.use!=='b');$('#useC')?.classList.toggle('hide',S.use!=='c');$('#s2more')?.classList.toggle('hide',S.use==='c');
  const cb=$('#certBox'),slot=$(S.use==='c'?'#certSlot2':'#certSlot9');if(cb&&slot&&cb.parentNode!==slot)slot.append(cb);
- $('#netBox')?.classList.toggle('hide',S.net==='none');$('#histBox')?.classList.toggle('hide',!!S.neverReceived);
+ $('#netBox')?.classList.toggle('hide',S.net!=='yes');if(S.net==='yes'&&!(S.circuits||[]).length){S.circuits=[{}];renderDyn('circuits')}$('#histBox')?.classList.toggle('hide',!!S.neverReceived);
  // ring
  const pct=t.sA?t.p:0,C=2*Math.PI*52;$('#ringFg').style.strokeDashoffset=String(C*(1-pct/100));
  $('#ringV').textContent=t.sA?fmt(pct,pct===100?0:1):'–';
@@ -303,11 +302,12 @@ function status(t,kind=''){const el=$('#saveSt');el.textContent=t;el.className='
 function replaceNotice(r){const u=replaceUrl(r.moe||r.smis);
  modal({type:'warn',title:'โรงเรียนนี้อยู่ในโครงการจัดหา TV ทดแทน',body:`<p><b>${esc(r.name)}</b><br><span class="muted">อ.${esc(r.amphoe)} จ.${esc(r.province)} · เป็นโรงเรียนเป้าหมายของมูลนิธิ ปี ${esc(String(r.years).replace(/,/g,', '))}</span></p><p>โรงเรียนที่เคยได้รับ TV จากมูลนิธิ ให้ยื่นคำขอที่<b>ระบบโครงการจัดหา TV ทดแทน</b> ไม่ต้องกรอกแบบสำรวจนี้</p>`,
   lock:true,actions:[{label:'ไปยังระบบ TV ทดแทน',cls:'pri',fn:()=>{dirty=false;if(u)location.href=u}}]})}
+let lastSave=null;
 async function save(st,silent){if(saving)return false;
  {const r=inReplace(S.code);if(r){replaceNotice(r);return false}}
  if(!/^\d{10}$/.test(String(S.code||''))){if(!silent){tried.s1=true;go('s1');refresh();modal({type:'warn',title:'ยังบันทึกไม่ได้',body:'<p>กรุณากรอก <b>รหัสโรงเรียน 10 หลัก</b> ในขั้นที่ 1 ก่อน ระบบใช้รหัสนี้เป็นตัวระบุแบบสำรวจของโรงเรียน</p>'})}return false}
  saving=true;status('กำลังบันทึก…');if(!silent)modal({type:'loading',title:st==='submitted'?'กำลังส่งแบบสำรวจ…':'กำลังบันทึกร่าง…',body:'<p class="muted">กรุณารอสักครู่ อย่าปิดหน้านี้</p>'});
- try{const payload=JSON.parse(JSON.stringify(S));payload._verify=verifyTel;const r=await api('saveSurvey',payload,st||'');
+ try{const payload=JSON.parse(JSON.stringify(S));payload._verify=verifyTel;const r=await api('saveSurvey',payload,st||'');lastSave=r;
   S.status=r.status;S.updatedAt=r.updatedAt;verifyTel=S.coord?.[0]?.tel||verifyTel;dirty=false;
   const tm=new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'});status('บันทึกแล้ว '+tm,'ok');refresh();
   if(!silent&&st!=='submitted')modal({type:'ok',title:'บันทึกร่างเรียบร้อย',body:`<p>บันทึกเมื่อ ${tm} น.</p>${stepSummary()}<p class="muted small">กลับมากรอกต่อได้ทุกเมื่อด้วยรหัสโรงเรียนและเบอร์มือถือผู้ประสานงานคนที่ 1</p>`,actions:[{label:'ตกลง กลับหน้าแรก',cls:'pri',fn:goHome}]});
@@ -321,10 +321,18 @@ $('#submit').onclick=async()=>{visible().forEach(s=>tried[s]=true);const m=issue
   modal({type:'warn',title:`ยังขาดข้อมูล ${m.length} รายการ`,body:`<div class="mlist">${vs.map(s=>{const st=STEPS.find(x=>x[0]===s);return`<div><b>ขั้นที่ ${STEPS.indexOf(st)+1} ${st[1]}</b><ul>${by[s].map(x=>`<li>${esc(x.t)}</li>`).join('')}</ul></div>`}).join('')}</div>`,
    actions:[{label:`ไปแก้ขั้นที่ ${STEPS.findIndex(x=>x[0]===vs[0])+1}`,cls:'pri',fn:()=>go(vs[0])},{label:'ปิด'}]});return}
  if(await save('submitted'))showDone()};
-function showDone(){const t=totals(),r=evalSchool(S,cfg);
- modal({type:'ok',title:'ส่งแบบสำรวจเรียบร้อย',body:`<p>ระบบได้รับแบบสำรวจของ <b>${esc(S.name||'')}</b> แล้ว</p>
- <div class="sum"><div><span class="muted small">% การใช้ DLTV</span><b>${S.use==='c'?'–':fmt(t.p,2)+'%'}</b></div><div><span class="muted small">กลุ่ม</span><b>${S.use==='c'?'–':r.group||'–'}</b></div><div><span class="muted small">ส่งเมื่อ</span><b>${new Date().toLocaleString('th-TH',{dateStyle:'medium',timeStyle:'short'})}</b></div></div>
- <div class="panel small" style="text-align:left">แก้ไขได้จนถึงวันปิดรับ โดยใช้ <b>รหัสโรงเรียน ${esc(S.code)}</b> และ <b>เบอร์มือถือผู้ประสานงานคนที่ 1</b> ที่ "แก้ไขข้อมูลที่เคยกรอกไว้" ด้านบนของหน้า</div>`,actions:[{label:'เสร็จสิ้น กลับหน้าแรก',cls:'pri',fn:resetAll}]})}
+function showDone(){const r=lastSave||{},code=S.code,tel=S.coord?.[0]?.tel||verifyTel,name=S.name||'';
+ const when=new Date(r.updatedAt||Date.now()).toLocaleString('th-TH',{dateStyle:'long',timeStyle:'short'});
+ if(r.pdf)dlBase64(r.pdf,r.pdfName||`หลักฐานแบบสำรวจDLTV_${code}.pdf`);
+ const again=async()=>{modal({type:'loading',title:'กำลังเตรียมเอกสารหลักฐาน…',body:'<p class="muted">กรุณารอสักครู่</p>'});
+  try{const d=await api('getReceipt',code,tel);dlBase64(d.pdf,d.pdfName);r.pdf=d.pdf;r.pdfName=d.pdfName;show()}
+  catch(e){modal({type:'err',title:'ดาวน์โหลดเอกสารไม่สำเร็จ',body:`<p>${esc(e.message||e)}</p><p class="muted small">แบบสำรวจส่งเข้าระบบแล้ว ดาวน์โหลดหลักฐานภายหลังได้</p>`,actions:[{label:'ลองใหม่',cls:'pri',fn:again},{label:'กลับหน้าแรก',fn:resetAll}]})}};
+ const show=()=>modal({type:'ok',lock:true,title:'ส่งแบบสำรวจเรียบร้อย',body:`<p>ระบบได้รับแบบสำรวจของ <b>${esc(name)}</b> แล้ว</p>
+ <div class="sum" style="grid-template-columns:1fr 1fr"><div><span class="muted small">รหัสโรงเรียน</span><b>${esc(code)}</b></div><div><span class="muted small">ส่งเมื่อ</span><b>${when}</b></div></div>
+ ${r.pdf?'<div class="panel ok small" style="text-align:left"><b>ดาวน์โหลดเอกสารหลักฐานการส่งแล้ว</b> (ไฟล์ PDF) เก็บไว้เป็นหลักฐาน ถ้าไฟล์ไม่ขึ้นให้กดปุ่ม "ดาวน์โหลดหลักฐาน (PDF)"</div>':'<div class="panel warn small" style="text-align:left">ระบบยังเตรียมเอกสารหลักฐานไม่สำเร็จ กดปุ่ม "ดาวน์โหลดหลักฐาน (PDF)" เพื่อลองอีกครั้ง</div>'}
+ <div class="panel small" style="text-align:left">แก้ไขได้จนถึงวันปิดรับ โดยใช้ <b>รหัสโรงเรียน ${esc(code)}</b> และ <b>เบอร์มือถือผู้ประสานงานคนที่ 1</b> ที่ "แก้ไขข้อมูลที่เคยกรอกไว้" ด้านบนของหน้า ส่งใหม่เมื่อใดจะได้เอกสารหลักฐานฉบับใหม่</div>`,
+  actions:[{label:'ดาวน์โหลดหลักฐาน (PDF)',fn:()=>{if(r.pdf)dlBase64(r.pdf,r.pdfName);else again()}},{label:'เสร็จสิ้น กลับหน้าแรก',cls:'pri',fn:()=>{closeModal();resetAll()}}]});
+ show()}
 function stepSummary(){const m=issues(),cnt={};m.forEach(x=>cnt[x.sec]=(cnt[x.sec]||0)+1);const vs=visible(),done=vs.filter(s=>!cnt[s]).length;
  return`<div class="ssum"><div class="ssum-h"><b>ความครบถ้วน ${done}/${vs.length} ขั้น</b><span class="bar"><i style="width:${done/vs.length*100}%"></i></span></div><ul>${vs.map(id=>{const i=STEPS.findIndex(x=>x[0]===id);return`<li class="${cnt[id]?'no':'ok'}"><span class="d">${cnt[id]?'!':'✓'}</span><span>ขั้นที่ ${i+1} ${STEPS[i][1]}</span><em>${cnt[id]?`ขาด ${cnt[id]} รายการ`:'ครบ'}</em></li>`}).join('')}</ul></div>`}
 function goHome(){go(visible()[0]);setTimeout(()=>scrollTo({top:0,behavior:'smooth'}),60)}
