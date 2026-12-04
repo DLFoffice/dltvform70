@@ -5,15 +5,27 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n, d = 0) => Number(n || 0).toLocaleString('th-TH', { minimumFractionDigits: d, maximumFractionDigits: d });
 
+/* เรียก Apps Script: ถ้าระบบไม่ว่าง (โรงเรียนส่งพร้อมกันจำนวนมาก) ลองใหม่อัตโนมัติสูงสุด 5 ครั้ง */
 async function api(action, ...args) {
   const url = CFG.API_URL || '';
   if (!url || /XXXX/.test(url)) throw new Error('ยังไม่ได้ตั้งค่า API_URL ในไฟล์ config.js');
-  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);
+  for (let n = 0; ; n++) {
+    try { return await api1_(url, action, args); }
+    catch (e) {
+      if (!e.busy || n >= 4) throw e;
+      if (typeof window.onApiRetry === 'function') try { window.onApiRetry(n + 1) } catch {}
+      await new Promise(r => setTimeout(r, 1500 * (n + 1) + Math.random() * 1500));
+    }
+  }
+}
+const BUSY_RE = /^BUSY:|too many|Service invoked|Lock timeout|timed out waiting for lock|ลองอีกครั้งในภายหลัง|try again later/i;
+async function api1_(url, action, args) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 120000);
   try {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, args }), signal: ctl.signal, redirect: 'follow' });
-    if (!r.ok) throw new Error('เซิร์ฟเวอร์ตอบกลับ ' + r.status);
+    if (!r.ok) { const e = new Error('เซิร์ฟเวอร์ตอบกลับ ' + r.status); e.busy = r.status === 429 || r.status === 503; throw e; }
     const j = await r.json();
-    if (!j.ok) { const e = new Error(j.error || 'เกิดข้อผิดพลาด'); e.auth = j.auth; throw e; }
+    if (!j.ok) { const m = String(j.error || 'เกิดข้อผิดพลาด'), e = new Error(m.replace(/^BUSY:\s*/, '')); e.auth = j.auth; e.busy = BUSY_RE.test(m); throw e; }
     return j.data;
   } catch (e) {
     if (e.name === 'AbortError') throw new Error('เชื่อมต่อนานเกินไป กรุณาลองใหม่');

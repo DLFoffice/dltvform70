@@ -63,15 +63,21 @@ function enter(){$('#loginView').classList.add('hide');$('#appView').classList.r
 
 /* ---------- data ---------- */
 function busy(on,t){let b=$('.busy');if(on){if(!b){b=document.createElement('div');b.className='busy';b.innerHTML='<div class="box"><span class="spin"></span><span></span></div>';document.body.append(b)}b.querySelector('span:last-child').textContent=t||'กำลังโหลด…'}else b?.remove()}
-async function load(){busy(true,'กำลังคำนวณข้อมูลล่าสุด…');
- try{D=await api('adminData',token);fillSelects();
-  $('#asof').textContent=`ข้อมูล ณ ${new Date(D.generatedAt).toLocaleString('th-TH',{dateStyle:'long',timeStyle:'short'})} · แบบสำรวจทั้งหมด ${fmt(D.rows.length)} ฉบับ · เกณฑ์ข้อ 1: ประถม ≤ ${fmt(D.cfg.maxPri)} คน ขยายโอกาส ≤ ${fmt(D.cfg.maxExt)} คน`;render()}
+/* ข้อมูลส่งมาแบบบีบอัด gzip (เล็กลงราว 8 เท่า) คลายในเบราว์เซอร์ */
+async function gunzipJson(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text())}
+let snapInfo=null;
+async function load(fresh){busy(true,fresh?'กำลังคำนวณข้อมูลล่าสุด…':'กำลังโหลดข้อมูล…');
+ try{const canGz=typeof DecompressionStream==='function';const res=await api('adminData',token,canGz?{fresh:!!fresh}:{plain:true});
+  if(res&&res.gz){D=await gunzipJson(res.gz);snapInfo={at:res.at,stale:res.stale}}else{D=res;snapInfo=null}
+  fillSelects();
+  $('#asof').textContent=`ข้อมูล ณ ${new Date(D.generatedAt).toLocaleString('th-TH',{dateStyle:'long',timeStyle:'short'})}${snapInfo&&snapInfo.stale?' (มีข้อมูลใหม่ระหว่างนี้ กด ↻ รีเฟรช เพื่อดูล่าสุด)':''} · แบบสำรวจทั้งหมด ${fmt(D.rows.length)} ฉบับ · เกณฑ์ข้อ 1: ประถม ≤ ${fmt(D.cfg.maxPri)} คน ขยายโอกาส ≤ ${fmt(D.cfg.maxExt)} คน`;render()}
  catch(e){if(e.auth)leave('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่');else{$('#headline').textContent='โหลดข้อมูลไม่สำเร็จ';toast(e.message||String(e),'bad')}}
  finally{busy(false)}}
 function fillSelects(){const u=k=>[...new Set(D.rows.map(DIMS[k].v))].sort((a,b)=>a.localeCompare(b,'th'));
  $('#fPv').innerHTML='<option value="">ทุกจังหวัด</option>'+u('pv').map(p=>`<option>${esc(p)}</option>`).join('');
  $('#fPa').innerHTML='<option value="">ทุกต้นสังกัด</option>'+u('pa').map(p=>`<option>${esc(p)}</option>`).join('')}
-$('#refresh').onclick=load;
+$('#refresh').onclick=()=>load(true);
 let qT=null;$('#fQ').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>{F.q=e.target.value;page=0;render();saveHash()},180)});
 $('#fPv').addEventListener('change',e=>setDim('pv',e.target.value?[e.target.value]:[]));
 $('#fPa').addEventListener('change',e=>setDim('pa',e.target.value?[e.target.value]:[]));
@@ -221,7 +227,7 @@ function confirmDelete(codes){const list=codes.map(c=>D.rows.find(r=>r.code===c)
  inp.addEventListener('input',()=>go.disabled=inp.value.trim()!=='ลบ');
  d.addEventListener('click',async e=>{if(e.target===d||e.target.closest('[data-x]')){close();return}
   if(!e.target.closest('[data-go]')||go.disabled)return;btnBusy(go,true,'กำลังลบ');
-  try{const r=await api('adminDelete',token,list.map(x=>x.code));close();$$('.drawer').forEach(x=>x.remove());list.forEach(x=>SEL.delete(x.code));toast(`ลบแล้ว ${fmt(r.deleted)} โรงเรียน`,'ok');await load()}
+  try{const r=await api('adminDelete',token,list.map(x=>x.code));close();$$('.drawer').forEach(x=>x.remove());list.forEach(x=>SEL.delete(x.code));toast(`ลบแล้ว ${fmt(r.deleted)} โรงเรียน`,'ok');await load(true)}
   catch(err){btnBusy(go,false);if(err.auth){close();leave('หมดเวลาการใช้งาน กรุณาเข้าสู่ระบบใหม่')}else toast(err.message||String(err),'bad')}})}
 
 function detail(code){const r=D.rows.find(x=>String(x.code)===code);if(!r)return;const w=D.cfg.w;

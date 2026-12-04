@@ -335,6 +335,7 @@ function replaceNotice(r){const u=replaceUrl(r.moe||r.smis);
  modal({type:'warn',title:'โรงเรียนนี้อยู่ในโครงการจัดหา TV ทดแทน',body:`<p><b>${esc(r.name)}</b><br><span class="muted">อ.${esc(r.amphoe)} จ.${esc(r.province)} · เป็นโรงเรียนเป้าหมายของมูลนิธิ ปี ${esc(String(r.years).replace(/,/g,', '))}</span></p><p>โรงเรียนที่เคยได้รับ TV จากมูลนิธิ ให้ยื่นคำขอที่<b>ระบบโครงการจัดหา TV ทดแทน</b> ไม่ต้องกรอกแบบสำรวจนี้</p>`,
   lock:true,actions:[{label:'ไปยังระบบ TV ทดแทน',cls:'pri',fn:()=>{dirty=false;if(u)location.href=u}}]})}
 let lastSave=null;
+window.onApiRetry=n=>{const b=$('#mBody');if(b&&!$('#modal').classList.contains('hide'))b.innerHTML=`<p class="muted">มีโรงเรียนส่งข้อมูลพร้อมกันจำนวนมาก ระบบกำลังลองใหม่อัตโนมัติ (ครั้งที่ ${n}) กรุณาอย่าปิดหน้านี้</p>`;status('ระบบไม่ว่าง กำลังลองใหม่…')};
 async function save(st,silent){if(saving)return false;
  {const r=inReplace(S.code);if(r){replaceNotice(r);return false}}
  if(!/^\d{10}$/.test(String(S.code||''))){if(!silent){tried.s1=true;go('s1');refresh();modal({type:'warn',title:'ยังบันทึกไม่ได้',body:'<p>กรุณากรอก <b>รหัสโรงเรียน 10 หลัก</b> ในขั้นที่ 1 ก่อน ระบบใช้รหัสนี้เป็นตัวระบุแบบสำรวจของโรงเรียน</p>'})}return false}
