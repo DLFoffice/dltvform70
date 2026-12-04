@@ -124,3 +124,17 @@ function dlBase64(b64, name) {
     return true;
   } catch (e) { return false; }
 }
+
+/* โรงเรียนในทะเบียนที่มีสิทธิ์ขอ TV ทดแทน: ยังเปิดสอน และเป็นเป้าหมายปีในช่วง REPLACE_YEARS อย่างน้อย 1 ปี
+   โรงเรียนในทะเบียนที่ไม่เข้าเงื่อนไข (เช่น เป้าหมายปี 2562 อย่างเดียว หรือเลิกสถานศึกษา) ไม่มีสิทธิ์ทั้งสองระบบ */
+function repEligible(r) {
+  if (!r || r.closed) return false;
+  const [a, b] = CFG.REPLACE_YEARS || [2563, 2566];
+  return String(r.years || '').split(/[^0-9]+/).map(Number).some(y => y >= a && y <= b);
+}
+function noRightHtml(r) {
+  const [a, b] = CFG.REPLACE_YEARS || [2563, 2566];
+  return `<p><b>${esc(r.name || '')}</b><br><span class="muted">อ.${esc(r.amphoe || '-')} จ.${esc(r.province || '-')} · เป็นโรงเรียนเป้าหมายของมูลนิธิ ปี ${esc(String(r.years || '-').replace(/,/g, ', '))}</span></p>
+  <p>${r.closed ? 'ทะเบียนระบุสถานะ<b>เลิกสถานศึกษา/โอน</b>' : `โครงการจัดหา TV ทดแทนสำหรับโรงเรียนเป้าหมาย<b>ปี ${a}–${b}</b>`} และโรงเรียนที่เคยได้รับ TV จากมูลนิธิไม่อยู่ในแบบสำรวจเพื่อการจัดสรรอุปกรณ์
+  จึง<b>ยังไม่มีสิทธิ์ยื่นทั้งสองระบบ</b>ในรอบนี้</p><p class="muted small">หากข้อมูลไม่ถูกต้อง กรุณาติดต่อมูลนิธิฯ โทร 02 282 6734 ต่อ 1800–1801</p>`;
+}

@@ -331,7 +331,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').classL
 
 /* ---------- save / submit / load ---------- */
 function status(t,kind=''){const el=$('#saveSt');el.textContent=t;el.className='st '+kind}
-function replaceNotice(r){const u=replaceUrl(r.moe||r.smis);
+function replaceNotice(r){if(!repEligible(r)){modal({type:'warn',title:'ยังไม่มีสิทธิ์ยื่นทั้งสองระบบ',body:noRightHtml(r),lock:true,actions:[{label:'กลับหน้าตรวจสอบโครงการ',cls:'pri',fn:toStart}]});return}
+ const u=replaceUrl(r.moe||r.smis);
  modal({type:'warn',title:'โรงเรียนนี้อยู่ในโครงการจัดหา TV ทดแทน',body:`<p><b>${esc(r.name)}</b><br><span class="muted">อ.${esc(r.amphoe)} จ.${esc(r.province)} · เป็นโรงเรียนเป้าหมายของมูลนิธิ ปี ${esc(String(r.years).replace(/,/g,', '))}</span></p><p>โรงเรียนที่เคยได้รับ TV จากมูลนิธิ ให้ยื่นคำขอที่<b>ระบบโครงการจัดหา TV ทดแทน</b> ไม่ต้องกรอกแบบสำรวจนี้</p>`,
   lock:true,actions:[{label:'ไปยังระบบ TV ทดแทน',cls:'pri',fn:()=>{dirty=false;if(u)location.href=u}}]})}
 let lastSave=null;

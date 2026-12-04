@@ -62,8 +62,8 @@
     <section class="card proj">
       <span class="chip gold tag">โครงการที่ 1</span>
       <h2>โครงการจัดหา TV ทดแทน</h2>
-      <p>สำหรับโรงเรียนที่<b>เคยได้รับ TV จากมูลนิธิ</b> และอยู่ในทะเบียนโรงเรียนเป้าหมาย (<span id="nReg"></span> แห่ง)</p>
-      <ul><li>แจ้ง TV ที่ชำรุดรายชั้นพร้อมรูปถ่าย</li><li>จัดสรร TV 55 นิ้ว พร้อมขาตั้ง ทดแทนเครื่องที่ชำรุด</li></ul>
+      <p>สำหรับโรงเรียนที่<b>เคยได้รับ TV จากมูลนิธิ</b> เป้าหมาย<b>ปี <span class="ry"></span></b> (<span id="nReg"></span> แห่ง)</p>
+      <ul><li>แจ้ง TV ที่ชำรุดรายชั้นพร้อมรูปถ่าย</li><li>ทดแทนทุกเครื่องที่ชำรุด ด้วย TV 55 นิ้ว พร้อมขาตั้ง</li><li>โรงเรียนเป้าหมายปีอื่นยังไม่อยู่ในโครงการรอบนี้</li></ul>
     </section>
     <section class="card proj">
       <span class="chip tag">โครงการที่ 2</span>
@@ -86,7 +86,7 @@ const ICO={tv:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 mountLogos();$('#heroArt').innerHTML=WAVES;
 const REG=(window.DLTV_RECEIVED||[]).map(r=>({rep:true,moe:r[0],smis:r[1],name:r[2],amphoe:r[3],province:r[4],years:r[5],closed:!!r[6],q:(r[2]+' '+r[3]+' '+r[4]+' '+r[0]+' '+r[1]).toLowerCase()}));
 let ALL=REG.slice();
-$('#nReg').textContent=fmt(REG.length);
+$('#nReg').textContent=fmt(REG.filter(repEligible).length);$$('.ry').forEach(e=>e.textContent=(CFG.REPLACE_YEARS||[2563,2566]).join('–'));
 /* รวมฐาน DMC 2569: โรงเรียนในทะเบียน TV ทดแทนใช้ข้อมูลทะเบียน ที่เหลือใช้ข้อมูล DMC */
 const ready=loadDMC().then(M=>{const seen=new Set(REG.map(r=>r.moe));const add=[];
  M.forEach(d=>{if(seen.has(d.code))return;const rep=!!d.target;add.push({rep,dmc:d,moe:d.code,smis:'',name:d.name,amphoe:d.amphoe,province:d.province,parent:d.parent,years:d.target,closed:false,q:(d.name+' '+d.amphoe+' '+d.province+' '+d.code).toLowerCase()})});
@@ -114,12 +114,14 @@ async function check(){await ready;const v=$('#q').value.trim(),d=v.replace(/\D/
  if(!v){$('#q').focus();return}
  if(/^\d+$/.test(v.replace(/[\s-]/g,''))){
   if(d.length!==10&&d.length!==8){resNone('รหัสต้องเป็นรหัสกระทรวง 10 หลัก หรือรหัส SMIS 8 หลัก');return}
-  const r=inReplace(d);if(r){resP1(r);return}
+  const r=inReplace(d);if(r){repEligible(r)?resP1(r):resNo(r);return}
   if(d.length===10)resP2(d);else resNone(`ไม่พบรหัส SMIS ${esc(d)} ในทะเบียนโรงเรียนที่เคยได้รับ TV ถ้ายังไม่เคยได้รับ ให้กรอกแบบสำรวจด้วย<b>รหัสกระทรวง 10 หลัก</b>`);return}
  const L=search(v);if(L.length===1){pick(L[0]);return}
  if(L.length){renderSugg(L);return}
  resNone(`ไม่พบชื่อ "${esc(v)}" ลองพิมพ์ชื่อให้สั้นลง หรือค้นหาด้วยรหัสกระทรวง 10 หลัก`)}
-function pick(s){if(s.rep)resP1(inReplace(s.moe)||s);else resP2(s.moe)}
+function pick(s){if(s.rep){const r=inReplace(s.moe)||s;repEligible(r)?resP1(r):resNo(r)}else resP2(s.moe)}
+/* อยู่ในทะเบียนแต่ไม่มีสิทธิ์ (เป้าหมายปีนอกช่วง หรือเลิกสถานศึกษา) */
+function resNo(r){show(`<div class="res p0"><span class="ic">${ICO.q}</span><div><span class="chip">ไม่อยู่ในเกณฑ์รอบนี้</span><h3>ยังไม่มีสิทธิ์ยื่นทั้งสองระบบ</h3>${noRightHtml(r)}</div></div>`)}
 function search(v){const t=v.toLowerCase().split(/\s+/).filter(Boolean),n=t[0]||'',rk=s=>{const m=s.name.toLowerCase();return m===n?0:m.startsWith(n)?1:2};return ALL.filter(s=>t.every(x=>s.q.includes(x))).sort((a,b)=>rk(a)-rk(b)).slice(0,30)}
 let LAST=[];
 function renderSugg(L){LAST=L;const u=$('#sugg');u.innerHTML=L.map((s,i)=>`<li><button type="button" data-i="${i}" role="option">${esc(s.name)}<small>อ.${esc(s.amphoe)} จ.${esc(s.province)} · ${esc(s.moe||s.smis)}${s.rep?' · เคยได้รับ TV':''}</small></button></li>`).join('');u.classList.remove('hide')}
